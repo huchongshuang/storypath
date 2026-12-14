@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StoryPath Route Planner</title>
+<meta name="claude:search" content="A route-planning tool for heritage walks in Singapore's Chinatown and Kampong Gelam. You type what you want to see; a language model turns it into constraints, a heritage knowledge graph scores the sites, and an orienteering solver returns a timed walking itinerary on a map, with a comparison against a score-only baseline. Similar to a trip planner or itinerary builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a plain working tool, like a product team's internal planner
+   IDEA: a map app with a planning sidebar
+   PICTURE: the route map, full height, beside the itinerary list
+   COLOUR+TYPE: neutral greys, one dark primary; precinct colours only on map markers; Inter
+   LAYOUT: top bar, left sidebar (request + itinerary), right tabbed workspace */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--panel:light-dark(#f6f7f8,#181b1e);--ink:light-dark(#16181b,#e8e9ea);--mute:light-dark(#62676e,#9aa0a6);--line:light-dark(#e3e5e8,#2a2e33);--pri:light-dark(#16181b,#e8e9ea);--on-pri:light-dark(#fff,#111315);--acc:light-dark(#2357d9,#7ea2ff);--ct:#d0442b;--kg:#c08a00;--dot:light-dark(#c5c9ce,#41464c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.3}
+a{color:var(--acc)}button,select,input,textarea{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.m{color:var(--mute)}.sm{font-size:12px}
+.btn{height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.btn.pri{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 8px;min-height:34px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>window.STORYPATH_CONFIG=window.STORYPATH_CONFIG||{};</script>
+<script src="config.js"></script>
+</head>
+<body>
+
+<style>
+.top{height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line)}
+.brand{font-weight:600;font-size:15px;white-space:nowrap}.brand small{font-weight:400;color:var(--mute);margin-left:8px;font-size:13px}
+.sp{flex:1}
+.llmbtn{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-size:13px;color:var(--mute);max-width:52vw}
+.llmbtn span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}.dot.on{background:#2fa65a}
+@media(max-width:640px){.brand small{display:none}}
+</style>
+<header class="top">
+<div class="brand">StoryPath<small>Route planner · Chinatown &amp; Kampong Gelam</small></div>
+<div class="sp"></div>
+<button class="llmbtn" id="cfgopen" aria-haspopup="dialog"><span class="dot" id="llmdot"></span><span id="llm">LLM…</span></button>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);height:calc(100vh - 52px)}
+.side{border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
+.ask{padding:16px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.ask label{font-weight:500}
+.ask textarea{width:100%;min-height:92px;resize:vertical;line-height:1.45}
+.ex{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.ex button{border:0;background:none;padding:0;color:var(--acc);cursor:pointer;font-size:12px}
+.go{display:flex;align-items:center;gap:10px}
+#prog{font-size:12px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.stats div{background:var(--bg);padding:10px 16px}.stats b{display:block;font-size:16px;font-weight:600}.stats span{font-size:12px;color:var(--mute)}
+.stats:empty{display:none}
+.it{list-style:none;margin:0;padding:8px 0;flex:1}
+.stop{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 16px;cursor:default}
+.stop:hover,.stop.hl{background:var(--panel)}
+.num{width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;margin-top:1px}
+.num.end{background:var(--pri);color:var(--on-pri);border-radius:5px}
+.row{display:flex;justify-content:space-between;gap:8px}.row b{font-weight:600}.row time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta{font-size:12px;color:var(--mute)}
+.reason{font-size:13px;margin-top:2px}
+.stop details{margin-top:4px;font-size:12px;color:var(--mute)}.stop summary{cursor:pointer;width:max-content}
+.stop details p{margin:4px 0}
+.walk{padding:0 16px 0 54px;font-size:12px;color:var(--mute)}
+.empty{padding:24px 16px;color:var(--mute)}
+.story{padding:12px 16px 20px;border-top:1px solid var(--line)}
+#storyout{white-space:pre-wrap;margin-top:8px;font-size:13px}
+</style>
+<main class="app">
+<aside class="side">
+<form class="ask" id="ask">
+<label for="req">What would you like to see?</label>
+<textarea id="req">I have three hours this afternoon and want to understand Chinese migration and clan associations. Starting from Chinatown MRT, with a hawker-centre meal on the way, and not too much walking.</textarea>
+<div class="ex" id="ex"></div>
+<div class="go"><button class="btn pri" id="run" type="submit">Plan route</button><span id="prog" aria-live="polite"></span></div>
+</form>
+<div class="stats" id="sum"></div>
+<ol class="it" id="it"><li class="empty">Your itinerary will appear here.</li></ol>
+<div class="story"><button class="btn" id="story" disabled>Write a narrative for this route</button><div id="storyout"></div></div>
+</aside>
+
+<style>
+.main{display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;background:none;padding:12px 10px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.pnl{flex:1;overflow:auto;padding:16px}.pnl[hidden]{display:none}
+#p-map{padding:0;position:relative;overflow:hidden;background:var(--panel)}
+#svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;left:12px;bottom:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto}.side{border-right:0;overflow:visible}.main{min-height:80vh}#p-map{min-height:60vh}}
+</style>
+<section class="main">
+<div class="tabs" role="tablist" id="tabs">
+<button role="tab" aria-selected="true" data-p="p-map">Map</button>
+<button role="tab" aria-selected="false" data-p="p-cmp">Compare</button>
+<button role="tab" aria-selected="false" data-p="p-con">Constraints</button>
+<button role="tab" aria-selected="false" data-p="p-log">Log</button>
+<button role="tab" aria-selected="false" data-p="p-about">About</button>
+</div>
+<div class="pnl" id="p-map" role="tabpanel"><svg id="svg" role="img" aria-label="Route map"></svg>
+<div class="legend"><span><i style="background:var(--ct)"></i>Chinatown</span><span><i style="background:var(--kg)"></i>Kampong Gelam</span><span><i style="background:var(--dot)"></i>not selected</span><span>Straight lines; times use walking routes</span></div></div>
+
+<style>
+.cmpgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.fig{position:relative;height:320px;border:1px solid var(--line);border-radius:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.pt{cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#pft tbody tr{cursor:pointer}#pft tr.on td{background:var(--panel)}
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.cmp2 h3{font-size:13px}.cmp2 ol{margin:6px 0;padding-left:20px}
+.note{color:var(--mute);margin:0 0 12px;max-width:80ch}
+@media(max-width:1100px){.cmpgrid{grid-template-columns:1fr}}
+</style>
+<div class="pnl" id="p-cmp" role="tabpanel" hidden>
+<p class="note" id="pfnote">Plan a route first. The solver then re-runs it with different coherence weights λ and compares the results with a score-only baseline.</p>
+<div class="cmpgrid"><div class="fig" id="pfig"><svg id="psvg" role="img" aria-label="Score versus coherence"></svg></div>
+<div><table id="pft"><thead><tr><th>Variant</th><th>λ</th><th>Stops</th><th>Score</th><th>Coherence</th><th>Themes</th><th>km</th></tr></thead><tbody></tbody></table>
+<p class="m sm">Score: Σ site scores. Coherence: Σ graph relatedness between consecutive stops. Click a row or point to load that route.</p></div></div>
+<div class="cmp2" id="cmp2"></div>
+</div>
+
+<style>
+.cx{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.cx h3{font-size:13px;margin-bottom:10px}
+.frm{display:grid;grid-template-columns:9em minmax(0,1fr);gap:8px 10px;align-items:center}
+.frm input:not([type=checkbox]),.frm select{width:100%}
+.w{display:grid;grid-template-columns:10em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:2px 0}
+.w input{accent-color:var(--pri);min-height:0;border:0;padding:0}.w b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:var(--panel);cursor:pointer;font-size:12px}
+.chk{display:flex;gap:12px;flex-wrap:wrap}
+</style>
+<div class="pnl" id="p-con" role="tabpanel" hidden>
+<p class="note" id="csum">Constraints appear here after you plan a route. Edit them and press Re-optimise.</p>
+<div class="cx"><div><h3>Hard constraints</h3><div class="frm" id="hard"></div></div><div><h3>Preferences</h3><div id="soft"></div></div></div>
+<p><button class="btn pri" id="reopt">Re-optimise</button></p>
+</div>
+
+<style>
+.log{margin:0;padding-left:18px}.log li{margin:4px 0}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;overflow:auto;max-height:360px}
+summary{cursor:pointer}
+</style>
+<div class="pnl" id="p-log" role="tabpanel" hidden>
+<ol class="log" id="log"><li class="m">Nothing yet.</li></ol>
+<details style="margin-top:12px"><summary>LLM output (JSON)</summary><pre id="raw"></pre></details>
+</div>
+
+<style>
+.about{max-width:78ch}.about h3{font-size:14px;margin:18px 0 6px}.about p{margin:6px 0}
+.about code{font-size:12px;background:var(--panel);padding:1px 4px;border-radius:4px}
+</style>
+<div class="pnl about" id="p-about" role="tabpanel" hidden>
+<h3>How it works</h3>
+<p>The request is turned into hard constraints (time, start and end, walking limit, meal, precincts, must-see places) and soft ones (interest weights, pace). Sites come from the WP1 heritage knowledge graph. Each has a 12-dimension profile; its score is <code>100 · m^1.5 · (0.4 + 0.6 · significance)</code>, where <code>m = 0.6 · cosine + 0.4 · peak match</code>.</p>
+<p>The route is an orienteering problem: maximise site scores + λ · relatedness between consecutive stops + 40 per covered theme, minus walking time and repetition, within opening hours, the time budget and the walking limit. It is solved by greedy insertion and 600 rounds of iterated local search.</p>
+<h3>Graph relatedness</h3>
+<p><code>r = 0.7 · path score + 0.3 · embedding similarity</code>. Path score sums paths of up to four edges through communities, practices, origins, people and events, down-weighting hub nodes. The embedding is a 16-d DeepWalk-style vector. Optional: a narrative chain (consecutive stops must have r ≥ 0.10, one break allowed) and hard theme coverage.</p>
+<h3>Data and assumptions</h3>
+<p id="dimlist"></p>
+<p>Walking times use OSRM foot routing on OpenStreetMap (82 × 82 pairs). Opening hours and visit lengths are placeholders by site type; clan associations are mostly seen from outside. Replace these with surveyed data before any evaluation.</p>
+<p class="m sm">Map data © OpenStreetMap contributors (ODbL). Heritage data: NHB, Roots.sg, URA and others; see the knowledge graph page.</p>
+</div>
+</section>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.25);display:none;z-index:9}.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--bg);border-left:1px solid var(--line);z-index:10;padding:16px;overflow:auto;transform:translateX(100%);transition:transform .18s}
+.drawer.on{transform:none}
+.drawer h2{font-size:15px}.drawer .frm{margin-top:14px}
+.drawer p{font-size:12px;color:var(--mute)}
+.dh{display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:none;font-size:20px;cursor:pointer;width:36px;height:36px}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="cfg" role="dialog" aria-modal="true" aria-labelledby="cfgh">
+<div class="dh"><h2 id="cfgh">Language model</h2><button class="x" id="cfgx" aria-label="Close">×</button></div>
+<p>Used to read requests and write narratives. Without one, a simple keyword parser is used.</p>
+<div class="frm">
+<label for="c_pv">Provider</label><select id="c_pv"></select>
+<label for="c_px" data-for="proxy">Proxy URL</label><input id="c_px" data-for="proxy" type="url" placeholder="https://…/llm">
+<label for="c_bu" data-for="openai">Base URL</label><input id="c_bu" data-for="openai" type="url" placeholder="https://api.openai.com/v1">
+<label for="c_md" data-for="openai anthropic">Model</label><input id="c_md" data-for="openai anthropic">
+<label for="c_key" data-for="openai anthropic">API key</label><input id="c_key" data-for="openai anthropic" type="password" autocomplete="off">
+<span data-for="openai anthropic"></span><label data-for="openai anthropic" class="sm"><input type="checkbox" id="c_rem"> Remember on this device</label>
+</div>
+<p data-for="openai anthropic">The key stays in this browser and goes only to the provider. Without “Remember” it is cleared when the tab closes. Use a key with a spending limit.</p>
+<p id="cfgsandbox"></p>
+<div class="go" style="margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="c_save">Save</button><button class="btn" id="c_test">Test</button><button class="btn" id="c_clear">Forget key</button></div>
+<p id="c_msg" aria-live="polite"></p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STARTS={"Chinatown MRT":[1.28437,103.84432],"Telok Ayer MRT":[1.28211,103.84863],"Maxwell MRT":[1.28066,103.84389],"Outram Park MRT":[1.281383,103.839295],"Bugis MRT":[1.300684,103.856324],"Nicoll Highway MRT":[1.29979,103.86375]};
+const EX=[["Migration & clans","I have three hours this afternoon and want to understand Chinese migration and clan associations. Starting from Chinatown MRT, with a hawker-centre meal on the way, and not too much walking."],
+["With elderly parents","Half a day with my elderly parents, who walk slowly. They like mosques and Malay culture. Start from Bugis MRT, and keep the walking short."],
+["Crafts & perfume","Two hours from Bugis MRT at 10am. I love crafts, textiles and perfume shops, end anywhere."],
+["Full day, both areas","A full day covering both precincts. Interested in old architecture, religious sites and Chinese opera. Start at 9am from Telok Ayer; walking all day is fine."]];
+const DIMEN=["History","Architecture","Religion","Food","Crafts & trades","Performing arts","Clans & community","Migration & origins","Chinese culture","Malay culture","Indian culture","Muslim culture"];
+let D,P,byId,DIM,DZH=DIMEN,C=null,R=null,sample=null,HL=-1;
+$("#ex").innerHTML="Try: "+EX.map((e,i)=>`<button type="button" data-i="${i}">${esc(e[0])}</button>`).join("");
+$("#ex").addEventListener("click",e=>{const b=e.target.closest("button");if(b)$("#req").value=EX[b.dataset.i][1]});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showTab(b.dataset.p)});
+function showTab(id){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===id));document.querySelectorAll(".pnl").forEach(p=>p.hidden=p.id!==id);if(id==="p-map"&&D)drawMap(R);if(id==="p-cmp"&&PF.length)drawPF()}
+const openCfg=on=>{$("#cfg").classList.toggle("on",on);$("#scrim").classList.toggle("on",on);if(on){cfgForm();$("#c_pv").focus()}};
+$("#cfgx").addEventListener("click",()=>openCfg(false));$("#scrim").addEventListener("click",()=>openCfg(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")openCfg(false)});
+// ---------- LLM adapter: claude.ai host / your proxy / OpenAI-compatible key / Anthropic key / off
+const SITE=window.STORYPATH_CONFIG||{};
+const PROVIDERS={auto:"Automatic",claude:"Claude (when opened inside claude.ai)",proxy:"Your server proxy (recommended for public sites)",openai:"OpenAI-compatible API, own key",anthropic:"Anthropic API, own key",off:"Off: keyword parser only"};
+const ANTH_DEFAULT_MODEL=SITE.anthropicModel||"claude-sonnet-5-5";
+let CFG={provider:SITE.provider||"auto",proxyUrl:SITE.proxyUrl||"",baseUrl:SITE.baseUrl||"https://api.openai.com/v1",model:SITE.model||"",apiKey:"",remember:false};
+const store={get(k){try{return localStorage.getItem(k)??sessionStorage.getItem(k)}catch(e){return null}},
+  set(k,v,persist){try{(persist?localStorage:sessionStorage).setItem(k,v);(persist?sessionStorage:localStorage).removeItem(k)}catch(e){}},
+  del(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
+try{const s=JSON.parse(store.get("storypath.llm")||"null");if(s&&!SITE.lockProvider)CFG={...CFG,...s}}catch(e){}
+const allowKeys=SITE.allowUserKeys!==false;
+function activeProvider(){const p=CFG.provider;
+  if(p!=="auto")return p;
+  if(CFG.proxyUrl)return"proxy";if(sample)return"claude";if(CFG.apiKey&&allowKeys)return CFG.baseUrl&&CFG.model?"openai":"anthropic";return"off"}
+function providerLabel(){const p=activeProvider();return p==="claude"?"Claude (claude.ai)":p==="proxy"?"your proxy":p==="openai"?"OpenAI-compatible · "+(CFG.model||"?"):p==="anthropic"?"Anthropic · "+(CFG.model||ANTH_DEFAULT_MODEL):"none"}
+async function llm(promptText,{onText,maxTokens=2000,purpose="parse"}={}){
+  const p=activeProvider();
+  if(p==="claude"){if(!sample)throw new Error("Claude is only available when this page is opened inside claude.ai");
+    const r=await sample(promptText,{modelTier:"default",onText:onText?({text})=>onText(text):undefined});return r.text}
+  if(p==="proxy"){if(!CFG.proxyUrl)throw new Error("No proxy URL set");
+    const r=await fetch(CFG.proxyUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:promptText,purpose,max_tokens:maxTokens})});
+    if(!r.ok)throw new Error("Proxy error "+r.status);const j=await r.json();return String(j.text??"")}
+  if(p==="openai"){if(!CFG.apiKey||!CFG.model)throw new Error("Set a model and API key");
+    const r=await fetch(CFG.baseUrl.replace(/\/+$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+CFG.apiKey},body:JSON.stringify({model:CFG.model,max_tokens:maxTokens,temperature:.2,messages:[{role:"user",content:promptText}]})});
+    if(!r.ok)throw new Error("Provider error "+r.status);const j=await r.json();return String(j.choices?.[0]?.message?.content??"")}
+  if(p==="anthropic"){if(!CFG.apiKey)throw new Error("Set an API key");
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":CFG.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:CFG.model||ANTH_DEFAULT_MODEL,max_tokens:maxTokens,messages:[{role:"user",content:promptText}]})});
+    if(!r.ok)throw new Error("Provider error "+r.status);const j=await r.json();return(j.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("")}
+  throw new Error("No LLM configured")}
+function parseJSON(t){const m=String(t).match(/\{[\s\S]*\}/);if(!m)throw new Error("No JSON in the model reply");return JSON.parse(m[0])}
+function llmStatus(){const p=activeProvider();$("#llm").textContent=p==="off"?"No LLM · keyword parser":providerLabel();$("#llmdot").classList.toggle("on",p!=="off");$("#story").disabled=!(R&&R.route)||p==="off";$("#story").title=p==="off"?"Connect a language model to write narratives":""}
+function cfgForm(){
+  const ps=Object.keys(PROVIDERS).filter(k=>allowKeys||!["openai","anthropic"].includes(k));
+  $("#c_pv").innerHTML=ps.map(k=>`<option value="${k}"${k===CFG.provider?" selected":""}>${esc(PROVIDERS[k])}</option>`).join("");
+  $("#c_px").value=CFG.proxyUrl;$("#c_bu").value=CFG.baseUrl;$("#c_md").value=CFG.model;$("#c_key").value=CFG.apiKey;$("#c_rem").checked=!!CFG.remember;
+  $("#c_md").placeholder=$("#c_pv").value==="anthropic"?ANTH_DEFAULT_MODEL:"your provider's model name";
+  const pv=$("#c_pv").value;document.querySelectorAll("#cfg [data-for]").forEach(el=>{el.style.display=el.dataset.for.split(" ").includes(pv)?"":"none"});
+  $("#cfgsandbox").textContent=/claude\.ai$|claudeusercontent\.com$/.test(location.hostname)?"Inside claude.ai this page can only reach Claude. Proxy and own-key options work when you host the page yourself.":"";
+  if(SITE.lockProvider)$("#c_pv").disabled=true;}
+$("#cfgopen").addEventListener("click",()=>openCfg(!$("#cfg").classList.contains("on")));
+$("#c_pv").addEventListener("change",()=>{CFG.provider=$("#c_pv").value;const k=$("#c_key").value;cfgForm();$("#c_key").value=k});
+function readCfg(){CFG.provider=$("#c_pv").value;CFG.proxyUrl=$("#c_px").value.trim();CFG.baseUrl=$("#c_bu").value.trim()||"https://api.openai.com/v1";CFG.model=$("#c_md").value.trim();CFG.apiKey=$("#c_key").value.trim();CFG.remember=$("#c_rem").checked}
+$("#c_save").addEventListener("click",()=>{readCfg();store.set("storypath.llm",JSON.stringify(CFG),CFG.remember);$("#c_msg").textContent="Saved.";llmStatus()});
+$("#c_clear").addEventListener("click",()=>{CFG.apiKey="";$("#c_key").value="";store.del("storypath.llm");$("#c_msg").textContent="Key removed from this browser.";llmStatus()});
+$("#c_test").addEventListener("click",async()=>{readCfg();$("#c_msg").textContent="Testing…";try{const t=await llm('Reply with the JSON {"ok":true} and nothing else.',{maxTokens:20,purpose:"test"});$("#c_msg").textContent=/ok/.test(t)?"Connected ✓ ("+providerLabel()+")":"Reply received but unexpected: "+t.slice(0,60)}catch(e){$("#c_msg").textContent="Failed: "+(e&&e.message||e)}});
+
+let WI=new Map(),WN=0,WS="";const wdist=(i,j)=>parseInt(WS.substr((i*WN+j)*2,2),36)*10;
+let RI=new Map(),RN=0,RS="",TH=new Map(),PF=[];
+const relv=(a,b)=>{const i=RI.get(a.id),j=RI.get(b.id);return i==null||j==null?0:parseInt(RS.substr((i*RN+j)*2,2),36)/1295};
+const relPath=(a,b)=>{const k=a.id<b.id?a.id+"|"+b.id:b.id+"|"+a.id,p=D.rel.paths[k];return p?(a.id<b.id?p:[...p].reverse()):null};
+const TAU=.1,RHO=40;
+fetch("wp2.json").then(r=>r.json()).then(j=>{D=j;P=j.pois;WN=j.walk.ids.length;WS=j.walk.m;j.walk.ids.forEach((id,i)=>WI.set(id,i));
+  RN=j.rel.ids.length;RS=j.rel.m;j.rel.ids.forEach((id,i)=>RI.set(id,i));for(const t of j.themes)TH.set(t.id,{...t,set:new Set(t.pois)});byId=new Map(P.map(p=>[p.id,p]));DIM=j.dims;
+  $("#dimlist").textContent=P.length+" geolocated sites. Profile dimensions: "+DZH.join(", ")+".";
+  drawMap();}).catch(()=>{$("#it").innerHTML='<li class="empty">Could not load wp2.json.</li>'});
+(async()=>{try{const c=window.claude;sample=c&&c.use?await c.use("sample"):null}catch(e){sample=null}llmStatus()})();
+setTimeout(llmStatus,8000);llmStatus();
+
+function steps(n){$("#prog").textContent=["","Reading your request…","Filtering sites…","Scoring sites…","Optimising route…",""][n]||""}
+const toMin=s=>{const m=/(\d{1,2})[:：](\d{2})/.exec(s||"");return m?(+m[1])*60+(+m[2]):null};
+const hhmm=m=>{m=Math.round(m);return`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`};
+
+// ---------- 1. requirement decomposition
+function defaults(){return{summary:"",hard:{time_budget_min:180,start_time:"14:00",start:"Chinatown MRT",end:"same",precincts:["Chinatown","Kampong Gelam"],mobility:"normal",max_walk_km:4,max_stops:8,must_include:[],exclude:[],exclude_categories:[],include_meal:false,visit_all_precincts:false,themes:[],theme_mode:"soft",narrative_chain:false,chain_breaks:1},soft:{weights:Object.fromEntries(DIM.map(d=>[d,.2])),pace:"normal",coherence:.25,diversity:.5},assumptions:[]}}
+function prompt(text){
+  const now=new Date();
+  return `You are the requirement-decomposition module of StoryPath AI, a heritage route planner for Singapore's Chinatown and Kampong Gelam.
+Turn the visitor request into JSON constraints. Return ONLY one JSON object with this exact shape:
+{"summary": string (one sentence in English restating the need),
+ "hard": {"time_budget_min": int, "start_time": "HH:MM", "start": one of ${JSON.stringify(Object.keys(STARTS))}, "end": "same" | "anywhere" | one of the start options,
+  "precincts": subset of ["Chinatown","Kampong Gelam"], "mobility": "normal"|"limited",
+  "max_walk_km": number, "max_stops": int, "must_include": [poi ids], "exclude": [poi ids], "exclude_categories": [dimension names the visitor explicitly does not want],
+  "include_meal": bool, "visit_all_precincts": bool (true only if the visitor wants to see every listed precinct),
+  "themes": [1-4 theme ids from the THEMES list that best capture what the visitor wants to understand], "theme_mode": "soft"|"hard" (hard only if the visitor insists on those themes),
+  "narrative_chain": bool (true = consecutive stops must be linked in the knowledge graph; set true only if the visitor asks for a story, a themed walk or a connected narrative; otherwise false)},
+ "soft": {"weights": {${DIM.map(d=>`"${d}":0..1`).join(",")}}, "pace":"relaxed"|"normal"|"packed", "coherence":0..1 (default 0.25; 0.5-1 if the visitor wants a story or themed walk), "diversity":0..1},
+ "assumptions": [short English strings for every value you had to assume]}
+Rules: the whole route is walked; there is no transit. hard = must hold (time, start/end, places named as must-see or must-avoid, mobility, meal). soft = preferences (interest weights, pace). Interests the visitor names get weight 0.8-1, related ones 0.4-0.6, unmentioned 0.1-0.2. Chinatown and Kampong Gelam are about 2.5-3 km apart (35-45 min on foot); include both only if the visitor names both or the budget is at least 4 hours and they ask for a broad overview, and then set visit_all_precincts true and max_walk_km at least 7 (a return to a Chinatown start alone is ~6 km). Otherwise keep only the precinct nearest the start (Bugis and Nicoll Highway MRT are by Kampong Gelam; the others by Chinatown). If the visit lasts 3 hours or more and spans 11:30-13:30 or 18:00-19:30, set include_meal true unless the visitor says otherwise. Elderly or slow walkers -> mobility limited, pace relaxed, max_walk_km <= 2.5. If no start time is given, assume the next round hour after ${hhmm(now.getHours()*60+now.getMinutes())} and say so. Default budget 180.
+Dimensions: ${DIM.map((d,i)=>d+"="+DZH[i]).join(", ")}.
+POIs (id | name | type | precinct): ${P.map(p=>`${p.id}|${p.label}|${p.sub}|${p.precinct==="Chinatown"?"CT":"KG"}`).join("; ")}
+THEMES (id | name | number of linked POIs): ${D.themes.map(t=>`${t.id}|${t.label}|${t.pois.length}`).join("; ")}
+Visitor request: """${text}"""`;}
+function local(text){
+  const c=defaults(),t=text.toLowerCase(),h=c.hard,w=c.soft.weights;
+  const NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
+  let m=/(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight)\s*(个)?\s*(小时|hours?|hrs?|h\b)/.exec(t);if(m)h.time_budget_min=Math.round((NUM[m[1]]||+m[1])*60);
+  if(/半天|half/.test(t))h.time_budget_min=240;if(/一整天|一天|full day|whole day|all day/.test(t))h.time_budget_min=480;
+  m=/(\d+(?:\.\d+)?)\s*(分钟|min)/.exec(t);if(m&&!/小时|hour/.test(t))h.time_budget_min=+m[1];
+  m=/(\d{1,2})[:：](\d{2})/.exec(t)||/(\d{1,2})\s*(点|am|pm)/.exec(t);
+  if(m){let hr=+m[1];if((/pm|下午/.test(t))&&hr<12)hr+=12;h.start_time=hhmm(hr*60+(m[2]&&/\d/.test(m[2])?+m[2]:0))}else if(/afternoon|下午/.test(t))h.start_time="14:00";else if(/上午|morning/.test(t))h.start_time="09:30";else if(/晚上|evening/.test(t))h.start_time="18:00";
+  const st=[["bugis","Bugis MRT"],["武吉士","Bugis MRT"],["telok ayer","Telok Ayer MRT"],["直落亚逸","Telok Ayer MRT"],["maxwell","Maxwell MRT"],["outram","Outram Park MRT"],["欧南","Outram Park MRT"],["nicoll","Nicoll Highway MRT"],["chinatown","Chinatown MRT"],["牛车水","Chinatown MRT"]];
+  for(const [k,v] of st)if(t.includes(k)){h.start=v;break}
+  if(/end anywhere|anywhere|随便|任意/.test(t))h.end="anywhere";
+  const kw={history:/历史|history|past/,architecture:/建筑|architect|shophouse|店屋|building/,religion:/宗教|寺|庙|清真|mosque|temple|church|教堂|religio/,food:/吃|美食|小贩|food|hawker|餐|午饭|lunch|dinner|meal/,crafts:/手工|工艺|购物|布|香水|craft|shop|textile|batik|perfume/,performing:/戏|音乐|表演|opera|music|perform/,clan:/会馆|宗乡|clan|社群|communit/,migration:/移民|祖籍|migra|origin/,chinese:/华人|中国|chinese|华/,malay:/马来|malay/,indian:/印度|indian|泰米尔|tamil/,muslim:/穆斯林|伊斯兰|清真|muslim|islam|mosque/};
+  for(const [d,r] of Object.entries(kw))if(r.test(t))w[d]=.9;
+  if(w.migration>.5)w.clan=Math.max(w.clan,.6),w.history=Math.max(w.history,.6);
+  if(/不要.{0,4}(宗教|寺|庙)|no (temple|religio)/.test(t)){h.exclude_categories.push("religion");w.religion=0}
+  if(/吃|小贩|午饭|lunch|dinner|meal|一顿/.test(t))h.include_meal=true;
+  {const s0=toMin(h.start_time),e0=s0+h.time_budget_min;if(h.time_budget_min>=180&&((s0<=690&&e0>=810)||(s0<=1080&&e0>=1170))&&!/不吃|no meal/.test(t)){h.include_meal=true}}
+  if(/父母|老人|走得慢|轮椅|elderly|slow|wheelchair/.test(t)){h.mobility="limited";c.soft.pace="relaxed";h.max_walk_km=2;h.max_stops=5}
+  if(/别走太多|少走|不想走|less walking|not too much walking|short/.test(t))h.max_walk_km=Math.min(h.max_walk_km,2.5);
+  const ct=/牛车水|chinatown|telok ayer|maxwell|outram/.test(t),kg=/甘榜|kampong|bugis|武吉士|arab|阿拉伯|nicoll/.test(t);
+  if(/两个街区|both/.test(t)){h.precincts=["Chinatown","Kampong Gelam"];h.visit_all_precincts=true;h.max_walk_km=Math.max(h.max_walk_km,8)}else if(ct&&!kg)h.precincts=["Chinatown"];else if(kg&&!ct)h.precincts=["Kampong Gelam"];
+  else h.precincts=[STARTS[h.start][0]>1.292?"Kampong Gelam":"Chinatown"];
+  if(h.mobility!=="limited")h.max_stops=Math.max(3,Math.min(12,Math.round(h.time_budget_min/30)));
+  const TK=[[/会馆|宗乡|clan/,"PX_CLAN"],[/移民|祖籍|migra|origin/,"TH_ORIGIN"],[/戏|opera/,"ICH_OPERA"],[/小贩|hawker/,"ICH_HAWKER"],[/清真|穆斯林|伊斯兰|mosque|muslim|islam/,"PX_ISLAMIC"],[/广府|粤|cantonese/,"CM_CANTONESE"],[/福建|hokkien/,"CM_HOKKIEN"],[/潮州|teochew/,"CM_TEOCHEW"],[/客家|hakka/,"CM_HAKKA"],[/香水|perfume|attar/,"PX_ATTAR"],[/布|纺织|batik|textile/,"PX_BATIK"],[/王室|苏丹|sultan|royal/,"CM_ROYAL"],[/二战|战争|\bwar\b/,"EV_WWII"],[/巴东|padang/,"PX_NASIPADANG"]];
+  for(const [r2,id] of TK)if(r2.test(t)&&TH.has(id)&&h.themes.length<4)h.themes.push(id);
+  if(/故事|主题路线|串起来|串联|连贯|story|themed|narrative/.test(t)){h.narrative_chain=true;c.soft.coherence=.6}
+  c.summary="(keyword parser) "+text.slice(0,80);c.assumptions=["No LLM connected: parsed by keyword matching; unmentioned preferences set to 0.2"];return c;}
+function clean(c){const d=defaults();c=c||{};const h={...d.hard,...(c.hard||{})},s={...d.soft,...(c.soft||{})};
+  s.weights={...d.soft.weights,...(s.weights||{})};for(const k of DIM)s.weights[k]=Math.max(0,Math.min(1,+s.weights[k]||0));
+  if(!STARTS[h.start])h.start="Chinatown MRT";if(!(h.end==="same"||h.end==="anywhere"||STARTS[h.end]))h.end="same";
+  h.precincts=(h.precincts||[]).filter(x=>x==="Chinatown"||x==="Kampong Gelam");if(!h.precincts.length)h.precincts=["Chinatown","Kampong Gelam"];
+  h.must_include=(h.must_include||[]).filter(i=>byId.has(i));h.exclude=(h.exclude||[]).filter(i=>byId.has(i));h.exclude_categories=(h.exclude_categories||[]).filter(x=>DIM.includes(x));
+  h.time_budget_min=Math.max(30,Math.min(720,+h.time_budget_min||180));h.max_stops=Math.max(1,Math.min(15,+h.max_stops||8));h.max_walk_km=Math.max(.3,+h.max_walk_km||4);
+  if(toMin(h.start_time)==null)h.start_time="14:00";
+  h.themes=[...new Set((h.themes||[]).filter(x=>TH.has(x)))].slice(0,4);h.theme_mode=h.theme_mode==="hard"?"hard":"soft";h.narrative_chain=h.narrative_chain===true;h.chain_breaks=Number.isFinite(+h.chain_breaks)?Math.max(0,Math.min(5,Math.round(+h.chain_breaks))):1;
+  return{summary:String(c.summary||""),hard:h,soft:s,assumptions:Array.isArray(c.assumptions)?c.assumptions.map(String):[]}}
+
+// ---------- 2-4. filter, score, optimise
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function solve(c,o={}){
+  const h=c.hard,s=c.soft,log=[],w=DIM.map(d=>s.weights[d]),wn=Math.hypot(...w)||1;
+  const lam=o.lam??120*s.coherence,chain=o.chain??h.narrative_chain,themes=o.themes??h.themes,tmode=h.theme_mode,ITER=o.iters??600;
+  const t0=toMin(h.start_time),T=h.time_budget_min,speed=h.mobility==="limited"?3:4.5,pm=s.pace==="relaxed"?1.3:s.pace==="packed"?.8:1;
+  const why={precinct:0,excluded:0,category:0,closed:0,lost:0};let cand=[];
+  for(const p of P){
+    if(!h.precincts.includes(p.precinct)){why.precinct++;continue}
+    if(h.exclude.includes(p.id)){why.excluded++;continue}
+    if(h.exclude_categories.some(k=>p.v[DIM.indexOf(k)]>=.7)){why.category++;continue}
+    if(p.close<=t0||p.open>=t0+T){why.closed++;continue}
+    if(p.lost&&s.weights.history<.5){why.lost++;continue}
+    cand.push(p)}
+  for(const id of h.must_include)if(!cand.find(p=>p.id===id))cand.push(byId.get(id));
+  log.push(`${P.length} geolocated sites in the graph. Excluded by hard constraints: outside precinct ${why.precinct}, explicitly excluded ${why.excluded}, unwanted category ${why.category}, closed in the time window ${why.closed}, lost sites (low history weight) ${why.lost}. Candidates left: ${cand.length}.`);
+  const wmax=Math.max(...w)||1;for(const p of cand){const vn=Math.hypot(...p.v)||1,cos=p.v.reduce((a,x,i)=>a+x*w[i],0)/(vn*wn),peak=Math.max(...p.v.map((x,i)=>x*w[i]))/wmax;p._cos=Math.max(0,cos);p._pk=peak;p._m=.6*p._cos+.4*peak;p._s=100*Math.pow(p._m,1.5)*(.4+.6*p.sig);p._d=Math.round(p.dur*pm)}
+  const top=[...cand].sort((a,b)=>b._s-a._s).slice(0,5);
+  log.push(`Top preference scores: ${top.map(p=>`${p.label} (${p._s.toFixed(0)})`).join(", ")}.`);
+  const S=STARTS[h.start],E=h.end==="same"?S:h.end==="anywhere"?null:STARTS[h.end];
+  const pos=p=>p==="S"?S:p==="E"?E:[p.lat,p.lon];
+  const leg=(a,b)=>{const ia=a==="S"?WI.get(h.start):a==="E"?WI.get(h.end==="same"?h.start:h.end):WI.get(a.id),ib=b==="S"?WI.get(h.start):b==="E"?WI.get(h.end==="same"?h.start:h.end):WI.get(b.id);
+    let km=(ia!=null&&ib!=null)?wdist(ia,ib)/1000:hav(pos(a),pos(b))*1.3;return{t:km/speed*60+(km>0.05?1:0),km,mode:"walk"}};
+  const rel=relv,mu=8*s.diversity;
+  function evalR(r){let t=t0,km=0,f=0,wt=0,coh=0,ss=0,brk=0,prev="S";const sched=[];
+    for(const p of r){const l=leg(prev,p);t+=l.t;f-=.6*l.t;if(prev!=="S"&&prev.precinct!==p.precinct)f-=15;km+=l.km;wt+=l.t;const arr=t;if(t<p.open)t=p.open;if(t+p._d>p.close)return null;sched.push({p,arr,start:t,leg:l});t+=p._d;f+=p._s;ss+=p._s;if(prev!=="S"){const rv=rel(prev,p);if(rv<TAU){brk++;if(chain&&brk>h.chain_breaks)return null}f+=lam*rv;coh+=rv}prev=p}
+    let back={t:0,km:0,mode:"walk"};if(E&&r.length){back=leg(prev,"E");t+=back.t;km+=back.km;wt+=back.t}
+    if(t-t0>T+.01||km>h.max_walk_km+1e-6||r.length>h.max_stops)return null;
+    const cnt={};for(const p of r)cnt[p.sub]=(cnt[p.sub]||0)+1;for(const k in cnt)if(cnt[k]>2)f-=mu*(cnt[k]-2);
+    if(h.include_meal&&!r.some(p=>p.v[3]>=.9))f-=1e3;
+    for(const id of h.must_include)if(!r.some(p=>p.id===id))f-=1e3;
+    if(h.visit_all_precincts)for(const pr of h.precincts)if(!r.some(p=>p.precinct===pr))f-=1e3;
+    const cov=themes.filter(id=>r.some(p=>TH.get(id).set.has(p.id)));f+=tmode==="hard"?-1e3*(themes.length-cov.length)+RHO*cov.length:RHO*cov.length;
+    return{f,t:t-t0,km,wt,coh,ss,brk,cov,sched,back,end:t}}
+  function insertAll(r,pool){let cur=evalR(r);if(!cur)return r;
+    for(;;){let best=null;for(const p of pool){if(r.includes(p))continue;for(let k=0;k<=r.length;k++){const nr=[...r.slice(0,k),p,...r.slice(k)],e=evalR(nr);if(!e)continue;const g=(e.f-cur.f)/Math.max(1,e.t-cur.t);if(e.f>cur.f&&(!best||g>best.g))best={g,nr,e}}}
+      if(!best)return r;r=best.nr;cur=best.e}}
+  function twoOpt(r){let b=evalR(r),imp=true;while(imp&&b){imp=false;for(let i=0;i<r.length-1;i++)for(let j=i+1;j<r.length;j++){const nr=[...r.slice(0,i),...r.slice(i,j+1).reverse(),...r.slice(j+1)],e=evalR(nr);if(e&&(e.f>b.f+1e-9||(Math.abs(e.f-b.f)<1e-9&&e.t<b.t-1e-9))){r=nr;b=e;imp=true}}}return r}
+  const pool=[...cand].sort((a,b)=>b._s-a._s).slice(0,60);
+  let r=[];for(const id of h.must_include)r=insertAll(r,[byId.get(id)]);
+  if(h.include_meal&&!r.some(p=>p.v[3]>=.9)){const fd=pool.filter(p=>p.v[3]>=.9).slice(0,4);let bb=null;for(const f of fd){const tr=insertAll([...r],[f]);const e=evalR(tr);if(e&&tr.includes(f)&&(!bb||e.f>bb.e.f))bb={tr,e}}if(bb)r=bb.tr}
+  r=twoOpt(insertAll(r,pool));let best=r,bestE=evalR(r)||{f:-1e9},cur=r,curE=bestE;
+  for(const sd of o.seeds||[]){const cs=new Map(cand.map(p=>[p.id,p]));let sr=sd.map(id=>cs.get(id)).filter(Boolean);sr=twoOpt(insertAll(sr,pool));const e=evalR(sr);if(e&&e.f>bestE.f){best=sr;bestE=e;cur=sr;curE=e}}
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let it=0;it<ITER;it++){let nr=[...cur];if(nr.length){const k=1+Math.floor(rnd()*Math.min(3,nr.length)),i=Math.floor(rnd()*(nr.length-k+1));nr.splice(i,k)}
+    const sh=[...pool].sort(()=>rnd()-.5).slice(0,40);nr=twoOpt(insertAll(nr,[...sh,...nr]));const e=evalR(nr);if(!e)continue;
+    if(e.f>curE.f-2*rnd()){cur=nr;curE=e}if(e.f>bestE.f+1e-9){best=nr;bestE=e}if(it%120===119){cur=best;curE=bestE}}
+  const ev=evalR(best);
+  if(chain&&(!ev||best.length<Math.min(3,h.max_stops))&&!o.noRelax){const r2=solve(c,{...o,chain:false,noRelax:true});r2.log.splice(r2.log.length-1,0,`Under the narrative chain (consecutive r ≥ 0.10, at most ${h.chain_breaks} break(s)) only a very short route or none was feasible, so the chain was switched off.`);return r2}
+  if(!ev||!best.length){log.push("No feasible route under the current hard constraints: relax the time, walking distance or precinct limits.");return{log,route:null,cand,S,E,h,lam,chain,themes}}
+  const viol=[];if(h.include_meal&&!best.some(p=>p.v[3]>=.9))viol.push("no meal stop could be scheduled");if(h.visit_all_precincts)for(const pr of h.precincts)if(!best.some(p=>p.precinct===pr))viol.push("precinct not covered: "+pr);for(const id of h.must_include)if(!best.some(p=>p.id===id))viol.push("must-visit not met: "+byId.get(id).label);if(tmode==="hard")for(const id of themes)if(!ev.cov.includes(id))viol.push("theme not covered: "+TH.get(id).label);
+  log.push(`OP solve: greedy insertion + ${ITER} rounds of iterated local search (λ=${lam.toFixed(0)}, narrative chain ${chain?"on":"off"}, ${themes.length} theme(s)${themes.length?", "+tmode:""}). Best route: ${best.length} stops, objective ${ev.f.toFixed(1)}, Σ score ${ev.ss.toFixed(0)}, Σ coherence ${ev.coh.toFixed(2)}, ${ev.brk} break(s), themes covered ${ev.cov.length}/${themes.length}, time ${Math.round(ev.t)} / ${T} min, walking ${ev.km.toFixed(2)} / ${h.max_walk_km} km.${viol.length?" ⚠ "+viol.join("; "):""}`);
+  return{log,route:ev,cand,S,E,h,rel,w,lam,chain,themes}}
+
+// ---------- render
+const PCOL=p=>p.precinct==="Chinatown"?"var(--ct)":"var(--kg)";
+function drawMap(res){
+  const svg=$("#svg"),W=svg.clientWidth||600,H=svg.clientHeight||420;if(!P)return;
+  const route=res&&res.route?res.route.sched.map(x=>x.p):[];
+  const focus=route.length?[...route.map(p=>[p.lat,p.lon]),res.S,...(res.E?[res.E]:[])]:P.map(p=>[p.lat,p.lon]);
+  const la=focus.map(x=>x[0]),lo=focus.map(x=>x[1]);let y0=Math.min(...la),y1=Math.max(...la),x0=Math.min(...lo),x1=Math.max(...lo);
+  const k=Math.cos(1.29*Math.PI/180),pad=.0012;y0-=pad;y1+=pad;x0-=pad;x1+=pad;
+  const sc=Math.min((W-60)/((x1-x0)*k),(H-80)/(y1-y0)),cx=(x0+x1)/2,cy=(y0+y1)/2;
+  const X=lon=>W/2+(lon-cx)*k*sc,Y=lat=>H/2-20-(lat-cy)*sc;
+  const cs=new Set(res?res.cand.map(p=>p.id):P.map(p=>p.id)),rs=new Set(route.map(p=>p.id));
+  let g=P.filter(p=>!rs.has(p.id)).map(p=>`<circle cx="${X(p.lon).toFixed(1)}" cy="${Y(p.lat).toFixed(1)}" r="3.5" fill="${cs.has(p.id)&&!route.length?PCOL(p):"var(--dot)"}"><title>${esc(p.label)}</title></circle>`).join("");
+  for(const [n,c] of Object.entries(STARTS))g+=`<rect x="${X(c[1])-4}" y="${Y(c[0])-4}" width="8" height="8" rx="1.5" fill="var(--bg)" stroke="var(--mute)"><title>${esc(n)}</title></rect>`;
+  if(route.length){const pts=[res.S,...route.map(p=>[p.lat,p.lon]),...(res.E?[res.E]:[])];
+    g+=`<polyline points="${pts.map(q=>X(q[1]).toFixed(1)+","+Y(q[0]).toFixed(1)).join(" ")}" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>`;
+    const sx=X(res.S[1]),sy=Y(res.S[0]),left=sx>W-140;
+    g+=`<rect x="${sx-6}" y="${sy-6}" width="12" height="12" rx="2" fill="var(--pri)"/><text x="${left?sx-10:sx+10}" y="${sy+4}" text-anchor="${left?"end":"start"}" font-size="12" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${esc(res.h.start)}</text>`;
+    route.forEach((p,i)=>{const x=X(p.lon),y=Y(p.lat),on=i===HL;
+      g+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${on?13:10}" fill="${PCOL(p)}" stroke="var(--panel)" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">${i+1}</text><title>${esc(p.label)}</title></g>`;
+      if(on)g+=`<text x="${x+16}" y="${y+4}" font-size="12" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${esc(p.label)}</text>`});}
+  svg.innerHTML=g;}
+new ResizeObserver(()=>{if(D)drawMap(R)}).observe($("#p-map"));
+$("#svg").addEventListener("mouseover",e=>{const g=e.target.closest("g[data-i]");if(g)hl(+g.dataset.i)});
+$("#it").addEventListener("mouseover",e=>{const li=e.target.closest(".stop[data-i]");hl(li?+li.dataset.i:-1)});
+$("#it").addEventListener("mouseleave",()=>hl(-1));
+function hl(i){if(i===HL)return;HL=i;document.querySelectorAll(".stop").forEach(li=>li.classList.toggle("hl",+li.dataset.i===i));drawMap(R)}
+
+function render(res){
+  R=res;HL=-1;drawMap(res);$("#log").innerHTML=res.log.map(l=>`<li>${esc(l)}</li>`).join("");
+  if(!res.route){$("#it").innerHTML=`<li class="empty">${esc(res.log[res.log.length-1])}</li>`;$("#sum").innerHTML="";llmStatus();return}
+  const ev=res.route,h=res.h;
+  $("#sum").innerHTML=`<div><b>${hhmm(toMin(h.start_time))}–${hhmm(ev.end)}</b><span>${Math.round(ev.t)} of ${h.time_budget_min} min · ${ev.sched.length} stops</span></div><div><b>${ev.km.toFixed(1)} km</b><span>${Math.round(ev.wt)} min walking</span></div><div><b>${(ev.sched.reduce((a,x)=>a+x.p._m,0)/ev.sched.length*100).toFixed(0)}%</b><span>preference match</span></div><div><b>${ev.coh.toFixed(2)}</b><span>coherence${res.themes.length?` · themes ${ev.cov.length}/${res.themes.length}`:""}</span></div>`;
+  const items=[];
+  ev.sched.forEach((x,i)=>{const p=x.p,prev=i?ev.sched[i-1].p:null;
+    const top=p.v.map((v,j)=>[DZH[j],v*res.w[j]]).sort((a,b)=>b[1]-a[1]).filter(a=>a[1]>.05).slice(0,2).map(a=>/culture$/.test(a[0])?a[0]:a[0].toLowerCase());
+    const rv=prev?relv(prev,p):0,pth=prev?relPath(prev,p):null,hit=res.themes.filter(id=>TH.get(id).set.has(p.id));
+    const via=prev&&rv>=.1&&pth&&pth.length?` · linked to the last stop via ${esc(D.labels[pth[pth.length-1]]||"")}`:"";
+    const src=(p.src||"").split(";").filter(Boolean).map(sid=>{const s=D.sources[sid];return s?`<a href="${esc(s[1])}" title="${esc(s[0])}">${sid}</a>`:""}).join(" ");
+    const wait=x.start-x.arr>1?` · wait ${Math.round(x.start-x.arr)} min`:"";
+    items.push(`<li class="walk">${Math.round(x.leg.t)} min walk · ${(x.leg.km*1000).toFixed(0)} m${wait}</li>`);
+    items.push(`<li class="stop" data-i="${i}"><span class="num" style="background:${PCOL(p)}">${i+1}</span><div>
+      <div class="row"><b>${esc(p.label)}</b><time>${hhmm(x.start)}</time></div>
+      <div class="meta">${esc(p.sub[0].toUpperCase()+p.sub.slice(1))}${p.year?" · "+esc(p.year):""}${p.nm?" · National Monument":""} · ${p._d} min${p.hours==="exterior"?" (outside)":""}</div>
+      <div class="reason">${top.length?"For "+esc(top.join(" and ")):""}${via}</div>
+      <details><summary>Details</summary><p>${esc(p.desc)}</p>
+      <p>Score ${p._s.toFixed(0)} · match ${p._m.toFixed(2)} (cosine ${p._cos.toFixed(2)}, peak ${p._pk.toFixed(2)}) · significance ${p.sig}</p>
+      ${prev&&rv>=.05?`<p>Link to previous stop (r = ${rv.toFixed(2)}): ${pth?esc(prev.label)+" → "+pth.map(id=>esc(D.labels[id]||id)).join(" → ")+" → here":"embedding similarity only"}</p>`:""}
+      ${hit.length?`<p>Themes: ${hit.map(id=>esc(TH.get(id).label)).join("; ")}</p>`:""}
+      <p>${esc(p.addr)}${src?" · sources "+src:""}</p></details></div></li>`)});
+  if(res.E){items.push(`<li class="walk">${Math.round(ev.back.t)} min walk · ${(ev.back.km*1000).toFixed(0)} m</li>`);items.push(`<li class="stop"><span class="num end">↩</span><div><div class="row"><b>${esc(h.end==="same"?h.start:h.end)}</b><time>${hhmm(ev.end)}</time></div></div></li>`)}
+  $("#it").innerHTML=items.join("");$("#storyout").textContent="";llmStatus();}
+
+function renderC(c){
+  C=c;const h=c.hard,s=c.soft;
+  $("#csum").textContent=(c.summary||"")+(c.assumptions.length?" Assumed: "+c.assumptions.join("; ")+".":"");
+  const opt=(v,arr,lab)=>arr.map((a,i)=>`<option value="${a}"${a===v?" selected":""}>${esc(lab?lab[i]:a)}</option>`).join("");
+  $("#hard").innerHTML=`<label for="h_t">Time (min)</label><input id="h_t" type="number" min="30" max="720" step="10" value="${h.time_budget_min}">
+  <label for="h_s">Start time</label><input id="h_s" type="time" value="${hhmm(toMin(h.start_time))}">
+  <label for="h_st">Start</label><select id="h_st">${opt(h.start,Object.keys(STARTS))}</select>
+  <label for="h_en">End</label><select id="h_en">${opt(h.end,["same","anywhere",...Object.keys(STARTS)],["Back to start","Anywhere",...Object.keys(STARTS)])}</select>
+  <span>Precincts</span><span class="chk"><label><input type="checkbox" id="h_ct"${h.precincts.includes("Chinatown")?" checked":""}> Chinatown</label><label><input type="checkbox" id="h_kg"${h.precincts.includes("Kampong Gelam")?" checked":""}> Kampong Gelam</label></span>
+  <label for="h_mo">Walking speed</label><select id="h_mo">${opt(h.mobility,["normal","limited"],["Normal (4.5 km/h)","Slower (3 km/h)"])}</select>
+  <label for="h_km">Max walking (km)</label><input id="h_km" type="number" min="0.3" step="0.1" value="${h.max_walk_km}">
+  <label for="h_n">Max stops</label><input id="h_n" type="number" min="1" max="15" value="${h.max_stops}">
+  <span>Meal</span><label><input type="checkbox" id="h_ml"${h.include_meal?" checked":""}> Include a meal</label>
+  <span>Coverage</span><label><input type="checkbox" id="h_va"${h.visit_all_precincts?" checked":""}> A stop in each precinct</label>
+  <span>Themes</span><span class="chips">${h.themes.map(id=>`<button type="button" class="chip" data-rm="${id}" aria-label="Remove ${esc(TH.get(id).label)}">${esc(TH.get(id).label)} ×</button>`).join("")||'<span class="m">None</span>'}</span>
+  <label for="h_tha">Add theme</label><select id="h_tha"><option value="">Choose…</option>${D.themes.filter(t=>!h.themes.includes(t.id)).map(t=>`<option value="${t.id}">${esc(t.label)} (${t.pois.length})</option>`).join("")}</select>
+  <label for="h_thm">Theme rule</label><select id="h_thm">${opt(h.theme_mode,["soft","hard"],["Bonus per theme","Must cover all"])}</select>
+  <span>Story chain</span><label><input type="checkbox" id="h_ch"${h.narrative_chain?" checked":""}> Linked consecutive stops</label>
+  <label for="h_cb">Breaks allowed</label><input id="h_cb" type="number" min="0" max="5" value="${h.chain_breaks}">
+  ${h.must_include.length||h.exclude.length||h.exclude_categories.length?`<span>Other</span><span class="m">${h.must_include.map(i=>"must: "+esc(byId.get(i).label)).join("; ")}${h.exclude.length?" skip: "+h.exclude.map(i=>esc(byId.get(i).label)).join(", "):""}${h.exclude_categories.length?" not: "+h.exclude_categories.map(k=>DZH[DIM.indexOf(k)]).join(", "):""}</span>`:""}`;
+  $("#soft").innerHTML=DIM.map((d,i)=>`<div class="w"><label for="w_${d}">${DZH[i]}</label><input type="range" id="w_${d}" min="0" max="1" step="0.05" value="${s.weights[d]}"><b>${(+s.weights[d]).toFixed(2)}</b></div>`).join("")+
+   `<div class="w" style="margin-top:10px"><label for="s_co">Coherence</label><input type="range" id="s_co" min="0" max="1" step="0.05" value="${s.coherence}"><b>${(+s.coherence).toFixed(2)}</b></div>
+    <div class="w"><label for="s_di">Variety</label><input type="range" id="s_di" min="0" max="1" step="0.05" value="${s.diversity}"><b>${(+s.diversity).toFixed(2)}</b></div>
+    <div class="w"><label for="s_pa">Pace</label><select id="s_pa">${opt(s.pace,["relaxed","normal","packed"],["Relaxed","Normal","Packed"])}</select><b></b></div>`;}
+$("#hard").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b&&C){readC();C.hard.themes=C.hard.themes.filter(x=>x!==b.dataset.rm);renderC(C)}});
+$("#hard").addEventListener("change",e=>{if(e.target.id==="h_tha"&&e.target.value&&C){readC();if(C.hard.themes.length<4)C.hard.themes.push(e.target.value);renderC(C)}});
+$("#soft").addEventListener("input",e=>{if(e.target.type==="range")e.target.nextElementSibling.textContent=(+e.target.value).toFixed(2)});
+function readC(){const h=C.hard,s=C.soft;
+  h.time_budget_min=+$("#h_t").value||180;h.start_time=$("#h_s").value||"14:00";h.start=$("#h_st").value;h.end=$("#h_en").value;
+  h.precincts=[...($("#h_ct").checked?["Chinatown"]:[]),...($("#h_kg").checked?["Kampong Gelam"]:[])];if(!h.precincts.length)h.precincts=["Chinatown"];
+  h.mobility=$("#h_mo").value;h.max_walk_km=+$("#h_km").value||4;h.max_stops=+$("#h_n").value||8;h.include_meal=$("#h_ml").checked;h.visit_all_precincts=$("#h_va").checked;h.theme_mode=$("#h_thm").value;h.narrative_chain=$("#h_ch").checked;h.chain_breaks=Math.max(0,+$("#h_cb").value||0);
+  for(const d of DIM)s.weights[d]=+$("#w_"+d).value;s.coherence=+$("#s_co").value;s.diversity=+$("#s_di").value;s.pace=$("#s_pa").value;return C}
+
+const tick=()=>new Promise(r=>setTimeout(r,20));
+async function frontier(c,main){
+  $("#pfnote").textContent="Comparing variants…";PF=[];
+  let base=solve(c,{lam:0,chain:false,themes:[],iters:250});base._name="Baseline (score only)";base._base=true;PF.push(base);await tick();
+  for(const l of [0,30,60,120,240,480]){const r=solve(c,{lam:l,chain:false,iters:250});r._name="λ = "+l;PF.push(r);$("#prog").textContent=`Comparing variants ${PF.length}/7…`;await tick()}
+  const seeds=PF.filter(r=>r.route).map(r=>r.route.sched.map(x=>x.p.id)).concat(main.route?[main.route.sched.map(x=>x.p.id)]:[]);
+  const m2=solve(c,{seeds,iters:300});if(m2.route&&(!main.route||m2.route.f>main.route.f+1e-6)){m2.log.push("A restart from the comparison routes found a better plan; it replaced the first one.");main=m2;render(main)}
+  main._name="Your plan";main._main=true;PF.push(main);
+  {const b2=solve(c,{lam:0,chain:false,themes:[],seeds:seeds.concat(main.route?[main.route.sched.map(x=>x.p.id)]:[]),iters:300});if(b2.route&&(!base.route||b2.route.f>base.route.f+1e-6)){b2._name=base._name;b2._base=true;PF[0]=b2;base=b2}}
+  const ok=PF.filter(r=>r.route);for(const a of ok)a._dom=ok.some(b=>b!==a&&b.route.ss>=a.route.ss&&b.route.coh>=a.route.coh&&(b.route.ss>a.route.ss||b.route.coh>a.route.coh));
+  drawPF();const bs=base.route,mr=main.route;
+  $("#pfnote").textContent=bs&&mr?`Compared with the score-only baseline, your plan raises coherence from ${bs.coh.toFixed(2)} to ${mr.coh.toFixed(2)}; its total score changes by ${((mr.ss/bs.ss-1)*100).toFixed(0)}% (${bs.ss.toFixed(0)} → ${mr.ss.toFixed(0)}).`:"The baseline or your plan has no feasible route.";
+  const col=(r,t)=>`<div><h3>${t}</h3>${r&&r.route?`<ol>${r.route.sched.map((x,i)=>{const prev=i?r.route.sched[i-1].p:null;return`<li>${esc(x.p.label)}${prev?` <span class="m sm">r ${relv(prev,x.p).toFixed(2)}</span>`:""}</li>`}).join("")}</ol>`:'<p class="m">No feasible route</p>'}</div>`;
+  $("#cmp2").innerHTML=col(base,"Baseline (score only)")+col(main,"Your plan");}
+function drawPF(){
+  const svg=$("#psvg"),W=svg.clientWidth||500,H=svg.clientHeight||300,ok=PF.filter(r=>r.route);if(!ok.length){svg.innerHTML="";return}
+  const xs=ok.map(r=>r.route.ss),ys=ok.map(r=>r.route.coh),x0=Math.min(...xs)*.95,x1=Math.max(...xs)*1.03,y1=Math.max(...ys,.5)*1.12;
+  const X=v=>50+(v-x0)/(x1-x0||1)*(W-70),Y=v=>H-40-v/(y1||1)*(H-60);
+  let g=`<line x1="50" y1="${H-40}" x2="${W-16}" y2="${H-40}" stroke="var(--line)"/><line x1="50" y1="16" x2="50" y2="${H-40}" stroke="var(--line)"/>
+  <text x="${(W+34)/2}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--mute)">Total site score</text><text x="56" y="22" font-size="12" fill="var(--mute)">Coherence</text>
+  <text x="50" y="${H-24}" font-size="11" fill="var(--mute)" text-anchor="middle">${x0.toFixed(0)}</text><text x="${W-20}" y="${H-24}" font-size="11" fill="var(--mute)" text-anchor="end">${x1.toFixed(0)}</text>
+  <text x="44" y="${Y(y1)+4}" font-size="11" fill="var(--mute)" text-anchor="end">${y1.toFixed(1)}</text><text x="44" y="${H-40}" font-size="11" fill="var(--mute)" text-anchor="end">0</text>`;
+  const nd=ok.filter(r=>!r._dom&&!r._base).sort((a,b)=>a.route.ss-b.route.ss);
+  if(nd.length>1)g+=`<polyline points="${nd.map(r=>X(r.route.ss).toFixed(1)+","+Y(r.route.coh).toFixed(1)).join(" ")}" fill="none" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+  PF.forEach((r,i)=>{if(!r.route)return;const x=X(r.route.ss),y=Y(r.route.coh),on=R===r;
+    g+=r._base?`<rect class="pt" data-i="${i}" x="${x-6}" y="${y-6}" width="12" height="12" fill="var(--mute)" stroke="${on?"var(--ink)":"none"}" stroke-width="2"><title>${esc(r._name)}</title></rect>`
+      :`<circle class="pt" data-i="${i}" cx="${x}" cy="${y}" r="${r._main?7:5.5}" fill="${r._dom?"var(--bg)":r._main?"var(--acc)":"var(--ink)"}" stroke="${r._main?"var(--acc)":"var(--ink)"}" stroke-width="${on?3:1.5}"><title>${esc(r._name)}</title></circle>`;
+    if(r._base||r._main)g+=`<text x="${x+10}" y="${y+4}" font-size="12" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${r._base?"baseline":"your plan"}</text>`});
+  svg.innerHTML=g;
+  $("#pft tbody").innerHTML=PF.map((r,i)=>r.route?`<tr data-i="${i}" class="${R===r?"on":""}"><td>${esc(r._name)}${r._dom?' <span class="m sm">dominated</span>':""}</td><td>${r.lam.toFixed(0)}${r.chain?"+chain":""}</td><td>${r.route.sched.length}</td><td>${r.route.ss.toFixed(0)}</td><td>${r.route.coh.toFixed(2)}</td><td>${r.themes.length?r.route.cov.length+"/"+r.themes.length:"–"}</td><td>${r.route.km.toFixed(1)}</td></tr>`:`<tr><td>${esc(r._name)}</td><td colspan="6" class="m">no feasible route</td></tr>`).join("");}
+new ResizeObserver(()=>{if(PF.length)drawPF()}).observe($("#pfig"));
+document.addEventListener("click",e=>{const t=e.target.closest("#psvg .pt,#pft tr[data-i]");if(!t)return;const r=PF[+t.dataset.i];if(r&&r.route){render(r);drawPF()}});
+async function run(e){
+  if(e)e.preventDefault();if(!D)return;const text=$("#req").value.trim();if(!text)return;const b=$("#run");b.disabled=true;steps(1);
+  let c,raw;
+  if(activeProvider()!=="off"){try{const txt=await llm(prompt(text),{purpose:"parse"});raw=parseJSON(txt);c=clean(raw)}catch(err){raw={error:err&&err.message||String(err)};c=clean(local(text));c.assumptions.unshift("the language model could not be reached ("+(err&&err.message||err)+"), so keywords were used")}}
+  else{raw={note:"No language model configured; keyword parser result"};c=clean(local(text));raw.result=c}
+  $("#raw").textContent=JSON.stringify(raw,null,2);renderC(c);
+  steps(2);await tick();steps(3);await tick();steps(4);await tick();
+  const m=solve(c);render(m);showTab("p-map");
+  await tick();await frontier(c,m);steps(5);b.disabled=false;}
+$("#ask").addEventListener("submit",run);
+$("#reopt").addEventListener("click",async()=>{if(!C)return;const m=solve(readC());render(m);showTab("p-map");await tick();await frontier(C,m);steps(5)});
+$("#story").addEventListener("click",async()=>{if(!R||!R.route||activeProvider()==="off")return;const o=$("#storyout");o.textContent="Writing…";
+  const facts=R.route.sched.map((x,i)=>{const p=x.p,prev=i?R.route.sched[i-1].p:null,pth=prev?relPath(prev,p):null;
+    return`${i+1}. ${p.label} (${p.precinct}, ${p.sub}${p.year?", "+p.year:""}) - ${p.desc}${pth?" | knowledge-graph link to previous stop via: "+pth.map(id=>D.labels[id]||id).join(" -> "):""}`}).join("\n");
+  try{const t=await llm(`Write a warm, concise walking-tour narrative (about 200 words) in English for this visitor request: """${$("#req").value}""".\nUse ONLY the facts below; do not add dates, names or claims that are not listed. Link consecutive stops through the shared themes where given. Plain text, no headings.\n\nStops:\n${facts}`,{purpose:"narrate",maxTokens:800,onText:txt=>{o.textContent=txt}});o.textContent=t}
+  catch(err){o.textContent="Couldn't write the narrative: "+(err&&err.message||err)}});
+}
+</script>
+</body>
+</html>

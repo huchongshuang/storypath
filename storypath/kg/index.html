@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StoryPath AI Heritage Knowledge Graph</title>
+<meta name="claude:search" content="An interactive heritage knowledge graph for two Singapore historic precincts, Chinatown and Kampong Gelam, built for the WP1 data-collection stage of a research project. Viewers filter and search nodes such as sites, communities, intangible heritage, trades and origins, and click any node to see its attributes and cited sources. Below the network are findings on cross-precinct links, period distribution, lost heritage and data gaps. Similar to a museum collection graph or linked-data explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a plain working tool
+   IDEA: a graph explorer, like a data team's internal viewer
+   PICTURE: the force graph with a detail panel
+   COLOUR+TYPE: neutral greys; precinct colours only on nodes; Inter
+   LAYOUT: top bar, toolbar, graph + panel, notes and schema below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#16181b,#e8e9ea);--mute:light-dark(#62676e,#9aa0a6);--rule:light-dark(#e3e5e8,#2a2e33);--card:light-dark(#ffffff,#181b1e);--ct:#d0442b;--kg:#c08a00;--in:light-dark(#2357d9,#7ea2ff);--sh:light-dark(#9aa0a6,#5d616c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{line-height:1.3;font-weight:600;margin:0}
+.band{padding:20px max(3vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+a{color:var(--in)}button,select,input{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--in);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--rule)}
+.brand{font-weight:600;font-size:15px;white-space:nowrap}.brand small{font-weight:400;color:var(--mute);margin-left:8px;font-size:13px}
+.hd p{color:var(--mute);max-width:90ch;margin:0}
+.kpi{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;font-size:13px;color:var(--mute)}
+.kpi div{display:flex;gap:5px;align-items:baseline}.kpi b{color:var(--ink);font-weight:600}
+@media(max-width:640px){.brand small{display:none}}
+</style>
+<header class="top"><div class="brand">StoryPath<small>Heritage knowledge graph · Chinatown &amp; Kampong Gelam · v0.1</small></div></header>
+<div class="band" style="padding-bottom:0"><div class="wrap hd">
+<p>Data from 20 sources including NHB / Roots.sg and URA. Each relationship is marked as stated in a source, derived by a rule, or still to be verified.</p>
+<div class="kpi" id="kpi"><div><b>220</b><span>nodes</span></div><div><b>472</b><span>relationships</span></div><div><b>20</b><span>cited sources</span></div><div><b>80%</b><span>of relationships stated in a source</span></div></div>
+</div></div>
+
+<style>
+.gx{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-top:20px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.ctl select,.ctl input{min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--card)}
+.ctl input{flex:1 1 180px}
+.chip{min-height:30px;padding:2px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--card);cursor:pointer;font-size:12px}
+.chip[aria-pressed=false]{opacity:.45}
+.stage{position:relative;height:min(72vh,680px);min-height:420px;border:1px solid var(--rule);border-radius:8px;background:light-dark(#f6f7f8,#181b1e);overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.stage .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pn{border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:16px;height:min(72vh,680px);min-height:420px;overflow:auto;font-size:14px}
+.pn h2{font-size:16px;margin-bottom:4px}.pn .t{color:var(--mute);font-size:13px}
+.pn dl{display:grid;grid-template-columns:9.5em 1fr;gap:4px 8px;margin:12px 0}.pn dt{color:var(--mute)}.pn dd{margin:0}
+.pn ul{padding-left:18px;margin:6px 0}.pn li{margin:3px 0}
+.pv{font-size:12px;padding:1px 6px;border-radius:4px;border:1px solid var(--rule);white-space:nowrap}
+.pv.derived{border-style:dashed}.pv.background{color:var(--ct);border-color:var(--ct)}
+.lk{background:none;border:0;padding:0;color:var(--in);cursor:pointer;text-align:left;font-size:13px}
+@media(max-width:900px){.gx{grid-template-columns:1fr}.pn{height:auto;min-height:0}}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap">
+<div class="gx">
+<div>
+<div class="ctl">
+<input id="q" type="search" placeholder="Search nodes, e.g. Thian Hock Keng, Hakka, batik" aria-label="Search nodes">
+<select id="fp" aria-label="Precinct"><option value="">All precincts</option><option>Chinatown</option><option>Kampong Gelam</option></select>
+<select id="fv" aria-label="Provenance"><option value="">All provenance</option><option value="source">Source-stated only</option><option value="derived">Rule-derived</option><option value="background">Awaiting verification</option></select>
+</div>
+<div class="ctl" id="types" role="group" aria-label="Node types"></div>
+<div class="stage" id="stage"><div class="msg" id="msg">Loading graph data…</div></div>
+<div class="lg"><span><i style="background:var(--ct)"></i>Chinatown</span><span><i style="background:var(--kg)"></i>Kampong Gelam</span><span><i style="background:var(--in)"></i>Intangible heritage / communities / practices</span><span><i style="background:var(--sh)"></i>Structural nodes (periods, designations, trails)</span><span>Solid = source-stated · dashed = derived · red = awaiting verification</span></div>
+</div>
+<aside class="pn" id="pn" aria-live="polite"><h2>Click any node</h2><p class="t">to see its attributes, relationships and the provenance of each relationship. Drag to move nodes; scroll or pinch to zoom.</p><p class="t">Good places to start: <button class="lk" data-go="PX_ISLAMIC">Islamic worship</button>, <button class="lk" data-go="ICH_HAWKER">Hawker Culture</button>, <button class="lk" data-go="PX_CLAN">Clan associational life</button>, <button class="lk" data-go="ICH_OPERA">Chinese Opera</button></p></aside>
+</div>
+</div></section>
+
+<style>
+.fd{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;border-top:1px solid var(--rule);padding-top:24px}
+.fd h2{font-size:14px;margin-bottom:6px}.fd p,.fd li{font-size:13px}.fd ol{padding-left:20px}
+.bar{display:grid;grid-template-columns:7.5em 1fr 2.2em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar span:nth-child(2){height:14px;background:var(--rule);border-radius:3px;position:relative;overflow:hidden}
+.bar em{position:absolute;inset:0 auto 0 0;border-radius:3px}.bar b{text-align:right;font-weight:500}
+</style>
+<section class="band"><div class="wrap">
+<div class="fd">
+<div><h2>Cross-precinct links</h2><p>Ranked by betweenness centrality, these intangible-heritage nodes reach both precincts within two hops:</p><ol id="br"></ol><p class="t" style="color:var(--mute);font-size:13px">Chinatown’s Nagore Dargah and Jamae Mosque were built by the Chulia Muslim community; they connect to Kampong Gelam’s Madras-founded restaurant and pilgrimage shops through South Indian origins in present-day Tamil Nadu. This link is rule-derived and needs expert verification.</p></div>
+<div><h2>Period distribution</h2><p>Sites and businesses with a known start year, by period. Chinatown’s heritage clusters before 1867 and in the colonial era; Kampong Gelam’s sample skews post-war and post-independence, mainly because operating heritage businesses are included.</p><div id="per"></div></div>
+<div><h2>Lost heritage and data gaps</h2><ul id="lost"></ul><p id="gap"></p></div>
+</div>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}th{color:var(--mute);font-weight:500}
+.foot{color:var(--mute);font-size:13px;border-top:1px solid var(--rule);padding-top:16px;margin-top:24px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 style="font-size:14px;margin-bottom:10px">Schema</h2>
+<table class="stack"><thead><tr><th>Node type</th><th>Meaning</th><th>Count</th></tr></thead><tbody id="sch"></tbody></table>
+<h2 style="font-size:14px;margin:20px 0 8px">Derivation rules (provenance = derived)</h2>
+<table class="stack"><thead><tr><th>Rule</th><th>Description</th><th>Edges</th></tr></thead><tbody id="rules"></tbody></table>
+<h2 style="font-size:14px;margin:20px 0 8px">Sources</h2>
+<ol id="src" style="font-size:14px;padding-left:22px"></ol>
+<p class="foot">v0.1, built 2026-12-09. Site coordinates (OpenStreetMap geocoding) and the pedestrian distance matrix used by the WP2 route planner are kept in the WP2 data package.</p>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const TYPEZH={Precinct:"Precinct",SubDistrict:"Sub-district",Street:"Street",HistoricalPlaceName:"Historical place name",Place:"Site / building",HeritageBusiness:"Heritage business",Community:"Community",OriginPlace:"Ancestral origin",Person:"Person",ICHElement:"NHB ICH inventory",Practice:"Practice / trade",Designation:"Designation",Trail:"Heritage trail",Period:"Period",Event:"Event"};
+const TDESC={Precinct:"Case-study precinct",SubDistrict:"URA conservation sub-area",Street:"Street (from addresses)",HistoricalPlaceName:"Former names, kampong names, dialect names",Place:"Monuments, temples, clan associations, buildings and lost sites",HeritageBusiness:"Kampong Gelam heritage businesses (NHB citizen engagement project)",Community:"Dialect, ethnic and religious groups",OriginPlace:"Ancestral origins of associations or people (migration links)",Person:"Historical figures",ICHElement:"Entries in NHB’s ICH inventory",Practice:"Crafts, trades and customs documented in sources but not separately inventoried",Designation:"National Monument, 1989 conservation areas",Trail:"NHB / URA heritage trails",Period:"Period bins used for derivation",Event:"Historical events or policies"};
+const RULES={R1:"Ancestral origin → dialect group (linguistic geography)",R2:"Business trade category → practice",R3:"Cuisine / shop name → origin community",R4:"Malay-Muslim attire → Malay community",R5:"Start year → period bin",R6:"Two origins both in present-day Tamil Nadu",R7:"Site type (mosque / shrine) → Islamic worship practice"};
+const STRUCT=new Set(["Period","Designation","Trail"]);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D,nodes,links,byId,sim,svg,gL,gN,zoomG,sel=null,hidden=new Set(["Period","Trail"]);
+
+function color(n){if(STRUCT.has(n.type))return"var(--sh)";if(n.heritage_class==="intangible"&&n.type!=="HistoricalPlaceName")return"var(--in)";return n.precinct==="Kampong Gelam"?"var(--kg)":n.precinct==="Chinatown"?"var(--ct)":"var(--sh)"}
+function rad(n){return 4+Math.sqrt(n.degree)*1.6}
+
+fetch("data.json").then(r=>r.json()).then(j=>{D=j;init()}).catch(()=>{$("#msg").textContent="Could not load the data; please refresh."});
+
+function init(){
+  const K=["id","label","type","subtype","heritage_class","precinct","address","year_start","year_end","description","sources","degree","betweenness"];
+  nodes=D.n.map(a=>Object.fromEntries(K.map((k,i)=>[k,a[i]])));
+  byId=new Map(nodes.map(n=>[n.id,n]));
+  links=D.e.map(a=>({source:a[0],target:a[1],rel:a[2],prov:a[3],src:a[4],note:a[5],conf:a[6]}));
+  const src=new Map(D.s.map(s=>[s[0],s]));D.src=src;
+  const tc=d3.rollup(nodes,v=>v.length,d=>d.type);
+  $("#types").innerHTML=[...tc.keys()].map(t=>`<button class="chip" data-t="${t}" aria-pressed="${!hidden.has(t)}">${TYPEZH[t]} ${tc.get(t)}</button>`).join("");
+  $("#sch").innerHTML=[...tc.keys()].map(t=>`<tr><td>${t}（${TYPEZH[t]}）</td><td>${TDESC[t]}</td><td>${tc.get(t)}</td></tr>`).join("");
+  const rc={};links.filter(l=>l.prov==="derived").forEach(l=>{const m=/^(R\d)/.exec(l.note||"");if(m)rc[m[1]]=(rc[m[1]]||0)+1});
+  $("#rules").innerHTML=Object.entries(RULES).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td><td>${rc[k]||0}</td></tr>`).join("");
+  $("#src").innerHTML=D.s.map(s=>`<li><a href="${esc(s[2])}">${esc(s[1])}</a> <span style="color:var(--mute)">(${s[0]})</span></li>`).join("");
+  const nS=links.filter(l=>l.prov==="source").length;
+  $("#kpi").innerHTML=`<div><b>${nodes.length}</b><span>nodes</span></div><div><b>${links.length}</b><span>relationships</span></div><div><b>${D.s.length}</b><span>cited sources</span></div><div><b>${Math.round(nS/links.length*100)}%</b><span>of relationships stated in a source</span></div>`;
+  findings();
+  build();
+}
+
+function findings(){
+  const H=new Set(["Period","Designation","Trail","Precinct","Street"]);
+  const adj=new Map(nodes.map(n=>[n.id,new Set()]));
+  links.forEach(l=>{const s=l.source.id||l.source,t=l.target.id||l.target;if(!H.has(byId.get(s).type)&&!H.has(byId.get(t).type)){adj.get(s).add(t);adj.get(t).add(s)}});
+  const reach=id=>{const p=new Set(),seen=new Set([id]);let f=[id];for(let k=0;k<2;k++){const nf=[];f.forEach(x=>adj.get(x).forEach(y=>{if(!seen.has(y)){seen.add(y);nf.push(y);const pr=byId.get(y).precinct;if(pr)p.add(pr)}}));f=nf}return p};
+  const br=nodes.filter(n=>["ICHElement","Practice","Community","OriginPlace","Event"].includes(n.type)&&reach(n.id).size===2).sort((a,b)=>b.betweenness-a.betweenness).slice(0,8);
+  $("#br").innerHTML=br.map(n=>`<li><button class="lk" data-go="${n.id}">${esc(n.label)}</button> <span style="color:var(--mute);font-size:13px">${TYPEZH[n.type]}</span></li>`).join("");
+  const P=[["PD_EARLY","1819–1866"],["PD_COLONY","1867–1941"],["PD_WAR","1942–1945"],["PD_POSTWAR","1946–1964"],["PD_INDEP","1965–"]];
+  const cnt={};links.filter(l=>l.rel==="ORIGINATES_IN_PERIOD").forEach(l=>{const k=byId.get(l.source).precinct+"|"+l.target;cnt[k]=(cnt[k]||0)+1});
+  const mx=Math.max(...Object.values(cnt));
+  $("#per").innerHTML=P.map(([p,lab])=>["Chinatown","Kampong Gelam"].map((pr,i)=>{const v=cnt[pr+"|"+p]||0;return`<div class="bar"><span>${i?"":lab}</span><span><em style="width:${v/mx*100}%;background:${i?"var(--kg)":"var(--ct)"}"></em></span><b>${v}</b></div>`}).join("")).join("");
+  const lost=nodes.filter(n=>/lost/.test(n.subtype)||n.id==="HN_BALI");
+  $("#lost").innerHTML=lost.map(n=>`<li><button class="lk" data-go="${n.id}">${esc(n.label)}</button> <span style="color:var(--mute);font-size:13px">${esc(n.year_start||"?")}–${esc(n.year_end||"demolished")}</span></li>`).join("");
+  const pl=nodes.filter(n=>["Place","HeritageBusiness"].includes(n.type));
+  const ny=pl.filter(n=>!n.year_start).length,na=pl.filter(n=>!n.address).length;
+  const bg=links.filter(l=>l.prov==="background").length;
+  $("#gap").innerHTML=`Of ${pl.length} sites and businesses, ${ny} lack a start year and ${na} lack a street address; most are businesses from the citizen engagement list and need page-by-page completion. A further ${bg} relationships are marked “awaiting verification”.`;
+}
+
+function build(){
+  const st=$("#stage");$("#msg").remove();
+  svg=d3.select(st).append("svg").attr("role","img").attr("aria-label","Heritage knowledge graph network");
+  zoomG=svg.append("g");gL=zoomG.append("g");gN=zoomG.append("g");
+  svg.call(d3.zoom().scaleExtent([.25,5]).on("zoom",e=>zoomG.attr("transform",e.transform)));
+  sim=d3.forceSimulation().force("link",d3.forceLink().id(d=>d.id).distance(l=>STRUCT.has(byId.get(l.target.id||l.target).type)?70:38).strength(.5))
+    .force("charge",d3.forceManyBody().strength(-60)).force("x",d3.forceX(d=>d.precinct==="Chinatown"?-160:d.precinct==="Kampong Gelam"?160:0).strength(.06))
+    .force("y",d3.forceY().strength(.05)).force("col",d3.forceCollide(d=>rad(d)+2));
+  new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight;svg.attr("viewBox",[-w/2,-h/2,w,h])}).observe(st);
+  render();
+}
+
+function visible(){
+  const fp=$("#fp").value,fv=$("#fv").value;
+  const ns=nodes.filter(n=>!hidden.has(n.type)&&(!fp||n.precinct===fp||!n.precinct));
+  const ids=new Set(ns.map(n=>n.id));
+  const ls=links.filter(l=>ids.has(l.source.id||l.source)&&ids.has(l.target.id||l.target)&&(!fv||l.prov===fv));
+  if(fv){const keep=new Set();ls.forEach(l=>{keep.add(l.source.id||l.source);keep.add(l.target.id||l.target)});return{ns:ns.filter(n=>keep.has(n.id)),ls}}
+  return{ns,ls};
+}
+
+function render(){
+  const {ns,ls}=visible();
+  const l=gL.selectAll("line").data(ls,d=>(d.source.id||d.source)+d.rel+(d.target.id||d.target));
+  l.exit().remove();
+  l.enter().append("line").attr("stroke-width",1).attr("stroke-dasharray",d=>d.prov==="source"?null:"3 3")
+   .attr("stroke",d=>d.prov==="background"?"var(--ct)":"var(--sh)").attr("stroke-opacity",.45);
+  const n=gN.selectAll("g").data(ns,d=>d.id);n.exit().remove();
+  const ne=n.enter().append("g").style("cursor","pointer").on("click",(e,d)=>pick(d.id))
+   .call(d3.drag().on("start",(e,d)=>{if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y}).on("drag",(e,d)=>{d.fx=e.x;d.fy=e.y}).on("end",(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null}));
+  ne.append("circle").attr("r",rad).attr("fill",color).attr("stroke","var(--card)").attr("stroke-width",1.2);
+  ne.append("title").text(d=>d.label);
+  ne.filter(d=>d.degree>=7||["Precinct","ICHElement","Community"].includes(d.type)).append("text").text(d=>d.label.length>26?d.label.slice(0,24)+"…":d.label)
+   .attr("x",d=>rad(d)+3).attr("y",4).attr("font-size",11).attr("fill","var(--ink)").attr("paint-order","stroke").attr("stroke","var(--card)").attr("stroke-width",3).style("pointer-events","none");
+  sim.nodes(ns).on("tick",()=>{gL.selectAll("line").attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);gN.selectAll("g").attr("transform",d=>`translate(${d.x},${d.y})`)});
+  sim.force("link").links(ls);sim.alpha(.8).restart();
+  highlight();
+}
+
+function highlight(){
+  const q=$("#q").value.trim().toLowerCase();
+  const nb=new Set();if(sel){nb.add(sel);links.forEach(l=>{const s=l.source.id||l.source,t=l.target.id||l.target;if(s===sel)nb.add(t);if(t===sel)nb.add(s)})}
+  gN.selectAll("g").attr("opacity",d=>{if(q)return(d.label.toLowerCase().includes(q)||d.id.toLowerCase().includes(q))?1:.12;return sel?(nb.has(d.id)?1:.12):1})
+   .select("circle").attr("stroke",d=>d.id===sel?"var(--ink)":"var(--card)").attr("stroke-width",d=>d.id===sel?2.5:1.2);
+  gL.selectAll("line").attr("stroke-opacity",d=>sel?((d.source.id===sel||d.target.id===sel)?.9:.05):q?.08:.45);
+}
+
+function pick(id){
+  sel=id;const n=byId.get(id);if(!n)return;
+  if(hidden.has(n.type)){hidden.delete(n.type);syncChips();render()}
+  const rel=links.filter(l=>(l.source.id||l.source)===id||(l.target.id||l.target)===id);
+  const row=l=>{const out=(l.source.id||l.source)===id,o=byId.get(out?(l.target.id||l.target):(l.source.id||l.source));
+    const s=(l.src||"").split(";").filter(Boolean).map(x=>{const r=D.src.get(x);return r?`<a href="${esc(r[2])}" title="${esc(r[1])}">${x}</a>`:x}).join(" ");
+    return`<li>${out?"→":"←"} <span class="t">${esc(l.rel)}</span> <button class="lk" data-go="${o.id}">${esc(o.label)}</button> <span class="pv ${l.prov}">${l.prov==="source"?"source":l.prov==="derived"?"derived":"to verify"}</span> ${s}${l.note?`<div class="t">${esc(l.note)}</div>`:""}</li>`};
+  const ss=(n.sources||"").split(";").filter(Boolean).map(x=>{const r=D.src.get(x);return r?`<li><a href="${esc(r[2])}">${esc(r[1])}</a></li>`:""}).join("");
+  $("#pn").innerHTML=`<h2>${esc(n.label)}</h2><div class="t">${TYPEZH[n.type]} · ${esc(n.subtype)} · ${n.heritage_class==="tangible"?"tangible":"intangible"}</div>
+   <dl>${n.precinct?`<dt>Precinct</dt><dd>${esc(n.precinct)}</dd>`:""}${n.address?`<dt>Address</dt><dd>${esc(n.address)}</dd>`:""}${n.year_start||n.year_end?`<dt>Dates</dt><dd>${esc(n.year_start||"?")}${n.year_end?"–"+esc(n.year_end):""}</dd>`:""}<dt>Degree / betweenness</dt><dd>${n.degree} / ${n.betweenness}</dd></dl>
+   ${n.description?`<p>${esc(n.description)}</p>`:""}${ss?`<div class="t">Node sources</div><ul>${ss}</ul>`:""}
+   <div class="t">Relationships (${rel.length})</div><ul>${rel.map(row).join("")}</ul>`;
+  highlight();
+}
+function syncChips(){document.querySelectorAll("#types .chip").forEach(b=>b.setAttribute("aria-pressed",!hidden.has(b.dataset.t)))}
+
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");if(g){pick(g.dataset.go);$("#stage").scrollIntoView({behavior:"smooth",block:"center"});return}
+  const c=e.target.closest("#types .chip");if(c){const t=c.dataset.t;hidden.has(t)?hidden.delete(t):hidden.add(t);syncChips();render()}
+});
+$("#fp").addEventListener("change",render);$("#fv").addEventListener("change",render);
+$("#q").addEventListener("input",()=>{sel=null;highlight()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Copy to wrangler.toml, then:
+#   npx wrangler secret put ANTHROPIC_API_KEY     (or OPENAI_API_KEY)
+#   npx wrangler deploy
+name = "storypath-llm"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+PROVIDER = "anthropic"            # or "openai"
+MODEL = "claude-sonnet-5-5"       # or your provider's model name
+ALLOWED_ORIGINS = "https://your-storypath-site.example.org"
+# OPENAI_BASE_URL = "https://api.openai.com/v1"
+
+# Optional per-IP rate limit (Workers Rate Limiting binding). Check Cloudflare's docs for the current syntax.
+# [[unsafe.bindings]]
+# name = "RATE_LIMITER"
+# type = "ratelimit"
+# namespace_id = "1001"
+# simple = { limit = 20, period = 60 }

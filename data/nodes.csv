@@ -1,0 +1,221 @@
+﻿id,label,type,subtype,heritage_class,precinct,address,year_start,year_end,description,sources,degree,betweenness
+PR_CT,Chinatown,Precinct,historic district,tangible,Chinatown,,,,Largest conserved historic district; earliest Chinese settlement south of the Singapore River (from 1820s).,S02;S12,19,0
+PR_KG,Kampong Gelam,Precinct,historic district,tangible,Kampong Gelam,,,,"Historic Malay-Muslim quarter and former royal seat; home to Malay, Javanese, Sumatran, Baweanese, Banjarese, Arab, Chinese and Indian communities.",S05,62,0
+SD_TA,Telok Ayer,SubDistrict,conservation area,tangible,Chinatown,,1820,,'Water bay' in Malay; developed from the 1820s on the former shoreline.,S12;S14,3,0.0
+SD_KA,Kreta Ayer,SubDistrict,conservation area,tangible,Chinatown,,1830,,'Water cart' in Malay (Niu Che Shui / Gu Chia Chwi); developed from the 1830s; strong Cantonese links.,S12;S16;S17,7,0.0059
+SD_TP,Tanjong Pagar,SubDistrict,conservation area,tangible,Chinatown,,1885,,Developed in the late 1880s.,S12,2,0.0
+SD_BP,Bukit Pasoh,SubDistrict,conservation area,tangible,Chinatown,,1920,,'Pasoh' = pot in Malay; developed early 1920s; conservation status 7 Jul 1989; clan-association street.,S12;S13;S15,3,0.0
+ST_TELOKAYER,Telok Ayer Street,Street,street,tangible,Chinatown,,,,,S03,11,0
+ST_AMOY,Amoy Street,Street,street,tangible,Chinatown,,,,,S03,2,0
+ST_BUKITPASOH,Bukit Pasoh Road,Street,street,tangible,Chinatown,,,,,S03,10,0
+ST_TEOHONG,Teo Hong Road,Street,street,tangible,Chinatown,,,,,S03,4,0
+ST_NEWBRIDGE,New Bridge Road,Street,street,tangible,Chinatown,,,,,S03,4,0
+ST_EUTONGSEN,Eu Tong Sen Street,Street,street,tangible,Chinatown,,,,,S03,4,0
+ST_NEIL,Neil Road,Street,street,tangible,Chinatown,,,,,S03,3,0
+ST_MAXWELL,Maxwell Road,Street,street,tangible,Chinatown,,,,,S03,3,0
+ST_PHILIP,Philip Street,Street,street,tangible,Chinatown,,,,,S03,2,0
+ST_SOUTHBRIDGE,South Bridge Road,Street,street,tangible,Chinatown,,,,,S03,3,0
+ST_ANNSIANG,Ann Siang Road,Street,street,tangible,Chinatown,,,,,S03,2,0
+ST_KRETAAYER,Kreta Ayer Road,Street,street,tangible,Chinatown,,,,,S03,3,0
+ST_SULTANGATE,Sultan Gate,Street,street,tangible,Kampong Gelam,,,,,S04,5,0
+ST_BUSSORAH,Bussorah Street,Street,street,tangible,Kampong Gelam,,,,,S04,5,0
+ST_ARAB,Arab Street,Street,street,tangible,Kampong Gelam,,,,,S04,4,0
+ST_KANDAHAR,Kandahar Street,Street,street,tangible,Kampong Gelam,,,,,S04,3,0
+ST_NORTHBRIDGE,North Bridge Road,Street,street,tangible,Kampong Gelam,,,,,S04,8,0
+ST_JALANSULTAN,Jalan Sultan,Street,street,tangible,Kampong Gelam,,,,,S04,5,0
+ST_BEACH,Beach Road,Street,street,tangible,Kampong Gelam,,,,,S04,7,0
+ST_BAGHDAD,Baghdad Street,Street,street,tangible,Kampong Gelam,,,,,S04,3,0
+ST_MUSCAT,Muscat Street,Street,street,tangible,Kampong Gelam,,,,,S04,2,0
+ST_ALIWAL,Aliwal Street,Street,street,tangible,Kampong Gelam,,,,,S04,2,0
+ST_PAHANG,Pahang Street,Street,street,tangible,Kampong Gelam,,,,,S04,3,0
+ST_CLYDE,Clyde Street,Street,street,tangible,Kampong Gelam,,,,,S04,2,0
+HN_KAJI,Kampong Kaji (Pilgrim Village),HistoricalPlaceName,former kampong,intangible,Kampong Gelam,,,,Pilgrim lodging area on Bussorah Street near Masjid Sultan.,S04;S05,2,0.0
+HN_TEMBAGA,Kampong Tembaga (Copper Village),HistoricalPlaceName,former kampong,intangible,Kampong Gelam,,,,Coppersmith area on Bussorah Street nearer Beach Road.,S04;S05,2,0.0
+HN_INTAN,Kampong Intan,HistoricalPlaceName,former kampong,intangible,Kampong Gelam,,,,Diamond traders' area on Baghdad Street.,S04,2,0.0
+HN_JAWA,Kampong Jawa / 'Jawa Koi',HistoricalPlaceName,former kampong,intangible,Kampong Gelam,,,,Arab Street was once largely Javanese; called Jawa Koi (Java Street) by the Chinese.,S04;S05,2,0.0
+HN_BALI,Kampong Bali,HistoricalPlaceName,former kampong,intangible,Kampong Gelam,,,,Javanese settlement around Bali Lane/Ophir Road; later Chinese coolie lodgings; demolished.,S04,3,0.0005
+HN_DALAM,Kampong Dalam,HistoricalPlaceName,former kampong,intangible,Kampong Gelam,Pahang Street,,,Area reserved for masons and blacksmiths.,S04,3,0.0001
+HN_MALINTANG,Jalan Malintang,HistoricalPlaceName,former street name,intangible,Kampong Gelam,,,,Original name of Jalan Sultan.,S04,1,0.0
+HN_SULTANRD,Sultan Road,HistoricalPlaceName,former street name,intangible,Kampong Gelam,,,1910,Name of Bussorah Street until 1910.,S04,1,0.0
+HN_NIUCHESHUI,Niu Che Shui / Gu Chia Chwi (bullock water-cart),HistoricalPlaceName,vernacular name,intangible,Chinatown,,,,"Chinese vernacular names for Chinatown's commercial heart, after ox-drawn water carts.",S17;S12,2,0.0
+CT_YHCT,Yueh Hai Ching Temple,Place,religious site,tangible,Chinatown,30B Philip Street,1852,,Teochew temple honouring early Teochew pioneers; NM 1996.,S01;S02;S03,5,0.0
+CT_FTC,Fuk Tak Chi (former museum),Place,religious site,tangible,Chinatown,76 Telok Ayer Street,1824,,"Reputedly Singapore's first Chinese temple, begun 1824 as a shrine by Hakka and Cantonese immigrants.",S02;S03,5,0.001
+CT_YFFK,Ying Fo Fui Kun,Place,clan association,tangible,Chinatown,98 Telok Ayer Street,1822,,Hakka association of the five Jiaying districts; one of the oldest associations.,S02;S03,6,0.0038
+CT_ECHK,Eng Choon Hway Kuan,Place,clan association,tangible,Chinatown,105 Amoy Street,1867,,"Clan association founded 1867, one of Singapore's largest.",S02;S03,4,0.0
+CT_NAGORE,Nagore Dargah (Indian Muslim Heritage Centre),Place,religious site,tangible,Chinatown,140 Telok Ayer Street,1828,1830,Shrine built by the Chulia community in memory of a south-Indian Muslim saint of Nagore; NM 1974.,S01;S02;S03,7,0.0224
+CT_SEE,Nanyang See's Clan Association,Place,clan association,tangible,Chinatown,125 Telok Ayer Street,1947,,Association of See clansmen who settled after WWII.,S02;S03,5,0.0006
+CT_THK,Thian Hock Keng,Place,religious site,tangible,Chinatown,158 Telok Ayer Street,1839,1842,Hokkien temple; NM 1973.,S01;S02;S03,5,0.0
+CT_SHHK,Singapore Hokkien Huay Kuan,Place,clan association,tangible,Chinatown,137 Telok Ayer Street,1840,,"Hokkien association promoting education, welfare, language and culture.",S02;S03,5,0.002
+CT_TACMC,Telok Ayer Chinese Methodist Church,Place,religious site,tangible,Chinatown,235 Telok Ayer Street,1924,1925,First church exclusively for the Chinese Methodist community; NM 1989.,S01;S02;S03,5,0.0
+CT_TRAFFIC,Former Traffic Police Building,Place,civic building,tangible,Chinatown,28 Maxwell Road,1928,,Built 1928 as a police barrack.,S02;S03,3,0.0
+CT_JINRICK,Former Jinricksha Station,Place,civic building,tangible,Chinatown,1 Neil Road,1903,,Built 1903 as the administrative centre for rickshaws.,S02;S03,4,0.0
+CT_ENGTENG,Eng Teng Association,Place,clan association,tangible,Chinatown,132 Neil Road,1918,,Described as the earliest such association in Southeast Asia; Yongding clansmen.,S02;S03,6,0.0038
+CT_YEE,Yee Clan Association,Place,clan association,tangible,Chinatown,9 Bukit Pasoh Road,1929,,"Yee clansmen from Taishan, Xinhui, Kaiping and Enping.",S02;S03,7,0.0046
+CT_CHUA,Sehnh Chua Burial Ground,Place,burial ground,tangible,Chinatown,12 Bukit Pasoh Road,1866,,Chua clan burial ground; land bought from colonial government in 1866.,S02;S03,3,0.0
+CT_KOH,Singapore Koh Clan Association,Place,clan association,tangible,Chinatown,15 Bukit Pasoh Road,1948,,"Founded before WWII, revived after the war; registered 1948.",S02;S03,5,0.0006
+CT_GAN,Singapore Gan Clan Association,Place,clan association,tangible,Chinatown,18B-20B Bukit Pasoh Road,1966,,Founded 1966 with roots to 1928.,S02;S03,4,0.0
+CT_TUNGON,Tung On Wui Kun,Place,clan association,tangible,Chinatown,21 Bukit Pasoh Road,1870,,Founded by clansmen from Dongguan and Bao'an.,S02;S03,6,0.0036
+CT_CHINKANG,Singapore Chin Kang Huay Kuan,Place,clan association,tangible,Chinatown,27/29 Bukit Pasoh Road,1918,,Founded 1918 at Bukit Pasoh Road for clansmen's welfare and traditional culture.,S02;S03,4,0.0
+CT_EEHOE,Ee Hoe Hean Club,Place,club,tangible,Chinatown,43 Bukit Pasoh Road,1895,,One of Singapore's oldest millionaires' clubs; founded by Hokkien community leaders.,S02;S03,4,0.0
+CT_SIONGLENG,Siong Leng Musical Association,Place,music association,tangible,Chinatown,2 & 4 Bukit Pasoh Road,1941,,Musical association on Bukit Pasoh Road.,S03,4,0.0
+CT_HUILAI,Hui Lai Countrymen Association,Place,clan association,tangible,Chinatown,23B Teo Hong Road,1947,,Hui Lai is one of ten districts of Chaozhou (Teochew) prefecture.,S02;S03,6,0.0052
+CT_AMOY,Singapore Amoy Association,Place,clan association,tangible,Chinatown,19 Teo Hong Road,1938,,Set up 1938 to support the war against Japan in Xiamen; registered 1939.,S02;S03,7,0.0064
+CT_CHIA,Singapore Chia General Association,Place,clan association,tangible,Chinatown,1 Teo Hong Road,1929,,Set up 1929; office moved to Teo Hong Road in 1969.,S02;S03,4,0.0
+CT_KONGCHOW,Kong Chow Wui Koon,Place,clan association,tangible,Chinatown,321 New Bridge Road,1840,,Xinhui clansmen (sources give 1839/1840); building 1924; hosts Cantonese opera.,S02;S03;S09,7,0.0058
+CT_POONYUE,Poon Yue Association,Place,clan association,tangible,Chinatown,281 New Bridge Road,1879,,Panyu district (Guangdong) Cantonese association.,S02;S03,6,0.0036
+CT_ANNKWAY,Singapore Ann Kway Association,Place,clan association,tangible,Chinatown,265C New Bridge Road,1923,,"Anxi clansmen; proposed 1922, established 1923.",S02;S03,6,0.0049
+CT_MAJESTIC,Former Majestic Theatre,Place,theatre,tangible,Chinatown,80 Eu Tong Sen Street,1927,,Built 1927 by Eu Tong Sen; popular venue for Cantonese opera.,S02;S03,5,0.0028
+CT_THONGCHAI,Former Thong Chai Medical Institution,Place,medical institution,tangible,Chinatown,50 Eu Tong Sen Street,1892,,Singapore's first free traditional Chinese medical clinic for the poor; NM 1973.,S01;S02;S03,5,0.0
+CT_KWS,Kwong Wai Siew Li Si She Shut,Place,clan association,tangible,Chinatown,25 Ann Siang Road,1874,,"Li clansmen of Guangzhou, Huizhou and Zhaoqing; premises since 1954.",S03,6,0.0036
+CT_HOKSAN,Singapore Hok San Association,Place,clan association,tangible,Chinatown,21 Kreta Ayer Road,1920,,Heshan (Guangdong) clansmen.,S03,6,0.0036
+CT_SRIMARIAMMAN,Sri Mariamman Temple,Place,religious site,tangible,Chinatown,South Bridge Road,1827,,Singapore's oldest Hindu temple; founded 1827 by Narayana Pillay; rebuilt 1843; NM 1973.,S01;S15;S18,6,0.0002
+CT_JAMAE,Jamae (Chulia) Mosque,Place,religious site,tangible,Chinatown,South Bridge Road,1830,1835,Mosque of the Chulia community; rebuilt 1830-1835; NM 1974.,S01;S15;S18,5,0.0006
+CT_ALABRAR,Al-Abrar Mosque,Place,religious site,tangible,Chinatown,Telok Ayer Street,1850,1855,Mosque near Telok Ayer Green; NM 1974.,S01;S14,5,0.0006
+CT_TAGREEN,Telok Ayer Green,Place,park,tangible,Chinatown,Telok Ayer Street,,,Park flanked by Thian Hock Keng and Nagore Dargah.,S14,1,0.0
+CT_KAPT,Kreta Ayer People's Theatre,Place,theatre,tangible,Chinatown,Kreta Ayer,,,Theatre where Chinese opera was staged.,S09,3,0.0012
+CT_CCFC,Chinatown Complex Food Centre,Place,hawker centre,tangible,Chinatown,Chinatown,,,Hawker centre cited in the Hawker Culture ICH entry.,S11,2,0.0
+CT_MAXWELL,Maxwell Food Centre,Place,hawker centre,tangible,Chinatown,Maxwell Road,,,Hawker centre cited in the Hawker Culture ICH entry.,S11,2,0.0
+CT_CHC,Chinatown Heritage Centre,Place,museum,tangible,Chinatown,Pagoda Street,,,Museum recreating 1950s shophouse tenant interiors.,S15,1,0.0
+KG_ISTANA,Istana Kampong Gelam / Malay Heritage Centre,Place,palace / museum,tangible,Kampong Gelam,85 Sultan Gate,1840,,Former residence of Malay royalty; current building commissioned by Tunku Ali c.1840; Malay Heritage Centre since 2005; NM 2015.,S01;S04,8,0.0315
+KG_GEDUNG,Gedung Kuning,Place,residence,tangible,Kampong Gelam,73 Sultan Gate,,,Wood-and-brick residence; bought by Haji Yusoff 1912; acquired by government 1999.,S04,4,0.0026
+KG_PONDOK,Former Pondok Java,Place,lodging house (lost),tangible,Kampong Gelam,Sultan Gate,,2003,Javanese lodging house (rumah bujangan) and centre of Javanese performing arts; demolished 2003.,S04;S05,4,0.0
+KG_KANDAHAR,"Kandahar Street shophouses (Nos. 18, 44-54)",Place,shophouse row,tangible,Kampong Gelam,Kandahar Street,1900,,Late Shophouse Style (c.1900-1940) and Art Deco (c.1930-1960) shophouses.,S04,3,0.0
+KG_780NBR,780 North Bridge Road shophouse,Place,shophouse,tangible,Kampong Gelam,780 North Bridge Road,,,Early Shophouse Style (typical 1840-1900).,S04,2,0.0
+KG_KOTARAJA,Kota Raja Community Centre,Place,community centre,tangible,Kampong Gelam,Pahang Street,1963,,Opened 1963 on the former Kampong Dalam football field.,S04,4,0.0
+KG_CHONGCHENG,Former Chong Cheng & Chong Pun Schools,Place,school (former),tangible,Kampong Gelam,30-32 Aliwal Street,1938,1984,Chinese schools (founded 1903 / 1910s) here from 1938; closed 1982/1984; Art Deco building conserved 2011.,S04,4,0.0
+KG_TIMBER,Singapore Timber Association,Place,trade association,tangible,Kampong Gelam,341B Beach Road,2001,,Traces lineage to sawmill and timber exporter associations.,S04,3,0.0
+KG_MADRASAH,Madrasah Alsagoff Al-Arabiah,Place,school,tangible,Kampong Gelam,111 Jalan Sultan,1913,,Oldest surviving madrasah in Singapore; founded by Syed Mohamed bin Ahmed Alsagoff; opened 1913.,S04,6,0.0051
+KG_AHMADIAH,Al-Ahmadiah Press (site),Place,printing press,tangible,Kampong Gelam,101 Jalan Sultan,1920,,Malay printing press established 1920.,S04;S20,4,0.0
+KG_ISLAMICREST,Islamic Restaurant,Place,restaurant,tangible,Kampong Gelam,745 North Bridge Road,,,"Started by M. Abdul Rahiman (from Madras, 1900); known for nasi biryani.",S04,5,0.0162
+KG_CLYDE,Former Clyde Terrace Market,Place,market (lost),tangible,Kampong Gelam,Beach Road / Rochor Road,1872,1983,"Market built 1872, demolished 1983.",S04,3,0.0
+KG_BAHRU,Former Masjid Bahru,Place,mosque (lost),tangible,Kampong Gelam,Jeddah Street,1870,,"Mosque built in the 1870s, demolished in the 1980s.",S04,4,0.0
+KG_SULTAN,Masjid Sultan,Place,religious site,tangible,Kampong Gelam,3 Muscat Street,1924,1928,"First mosque on site 1824-1826; present building designed by Denis Santry, 1924-1928; NM 1975.",S01;S04,7,0.0302
+KG_HAJJAH,Masjid Hajjah Fatimah,Place,religious site,tangible,Kampong Gelam,4001 Beach Road,1845,1846,Built on the residence site of Hajjah Fatimah; minaret nicknamed 'Leaning Tower of Singapore'; NM 1973.,S01;S04,6,0.005
+KG_STJOHN,St John Ambulance HQ,Place,civic building,tangible,Kampong Gelam,420 Beach Road,1960,,Opened 23 July 1960.,S04,3,0.0
+KG_GMC,Golden Mile Complex,Place,modernist building,tangible,Kampong Gelam,5001 Beach Road,1972,,Opened 1972; early large mixed-use building; first step-terraced building in Singapore.,S04,3,0.0
+KG_GMFC,Golden Mile Food Centre,Place,hawker centre,tangible,Kampong Gelam,Beach Road,1975,,Received Jalan Sultan street hawkers resettled in 1975.,S04,4,0.0
+KG_CAFELECAIRE,Cafe Le Caire,Place,restaurant,tangible,Kampong Gelam,39 Arab Street,2001,,Opened 2001.,S04,3,0.0
+KG_ALJUNIED,Aljunied Brothers,Place,shop,tangible,Kampong Gelam,95 Arab Street,1966,,Founded 1966.,S04,3,0.0
+BZ_AIK_BEE_TEXTILE_CO,Aik Bee Textile Co.,HeritageBusiness,textile,tangible,Kampong Gelam,,,,Heritage business (textile).,S06,3,0.0
+BZ_BAMADHAJ_BROTHERS,Bamadhaj Brothers,HeritageBusiness,textile,tangible,Kampong Gelam,,,,Heritage business (textile).,S06,3,0.0
+BZ_BASHARAHIL_BROS_BATIK,Basharahil Bros Batik,HeritageBusiness,batik,tangible,Kampong Gelam,,,,Heritage business (batik).,S06,3,0.0
+BZ_BATIK_EMPORIUM,Batik Emporium,HeritageBusiness,batik,tangible,Kampong Gelam,,,,Heritage business (batik).,S06,3,0.0
+BZ_BHAI_SARBAT,Bhai Sarbat,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,2,0.0
+BZ_BLANCO_COURT_PRAWN_MEE,Blanco Court Prawn Mee,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,2,0.0
+BZ_BOBBY_FABRICS,Bobby Fabrics,HeritageBusiness,textile,tangible,Kampong Gelam,,,,Heritage business (textile).,S06,3,0.0
+BZ_C_P_GHARIWALA,C.P. Ghariwala,HeritageBusiness,souvenirs/shawls,tangible,Kampong Gelam,,,,Heritage business (souvenirs/shawls).,S06,2,0.0
+BZ_DIGVIJAY_SEQUINS,Digvijay Sequins,HeritageBusiness,trimmings,tangible,Kampong Gelam,,,,Heritage business (trimmings).,S06,2,0.0
+BZ_FRANGIPANI_WELLNESS_SPA,Frangipani Wellness Spa,HeritageBusiness,wellness,tangible,Kampong Gelam,,,,Heritage business (wellness).,S06,2,0.0
+BZ_HABIB_CRAFTS_PTE_LTD,Habib Crafts Pte Ltd,HeritageBusiness,leather goods,tangible,Kampong Gelam,,,,Heritage business (leather goods).,S06,2,0.0
+BZ_HAJI_V_SYED_ABU_THAHIR_TRADI,Haji V Syed Abu Thahir Trading,HeritageBusiness,trading,tangible,Kampong Gelam,,,,Heritage business (trading).,S06,2,0.0
+BZ_HALIJAH_TRAVELS_PTE_LTD,Halijah Travels Pte Ltd,HeritageBusiness,pilgrimage travel,tangible,Kampong Gelam,,,,Heritage business (pilgrimage travel).,S06,3,0.0
+BZ_HJH_MAIMUNAH_RESTAURANT_AND_,Hjh Maimunah Restaurant and Catering,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,2,0.0
+BZ_HONLY_COMPANY,Honly Company,HeritageBusiness,marine accessories,tangible,Kampong Gelam,,,,Heritage business (marine accessories).,S06,2,0.0
+BZ_JAMAL_KAZURA_AROMATICS,Jamal Kazura Aromatics,HeritageBusiness,aromatics,tangible,Kampong Gelam,728 North Bridge Road,1933,,Heritage business (aromatics).,S06;S04,5,0.0
+BZ_JOE_FISHING_TACKLE,Joe Fishing Tackle,HeritageBusiness,fishing tackle,tangible,Kampong Gelam,,,,Heritage business (fishing tackle).,S06,2,0.0
+BZ_KAMPONG_GLAM_CAFE,Kampong Glam Cafe,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,2,0.0
+BZ_KEBAYA_BY_RATIANAH,Kebaya by Ratianah,HeritageBusiness,kebaya,tangible,Kampong Gelam,,,,Heritage business (kebaya).,S06,4,0.0026
+BZ_KH_PLASTICS,KH Plastics,HeritageBusiness,n/s,tangible,Kampong Gelam,,,,Heritage business (n/s).,S06,2,0.0
+BZ_KIAH_S_GALLERY,Kiah's Gallery,HeritageBusiness,batik,tangible,Kampong Gelam,,,,Heritage business (batik).,S06,3,0.0
+BZ_KIN_SOON_PTE_LTD_HOUSE_OF_RI,Kin Soon Pte Ltd - House of Ribbons,HeritageBusiness,trimmings,tangible,Kampong Gelam,,,,Heritage business (trimmings).,S06,2,0.0
+BZ_LEONG_POH_KEE_PTE_LTD,Leong Poh Kee Pte Ltd,HeritageBusiness,timepieces,tangible,Kampong Gelam,,,,Heritage business (timepieces).,S06,2,0.0
+BZ_LUK_LU_EATING_HOUSE,Luk Lu Eating House,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,2,0.0
+BZ_MAHACO_IMPEX,Mahaco Impex,HeritageBusiness,n/s,tangible,Kampong Gelam,,,,Heritage business (n/s).,S06,2,0.0
+BZ_MESRA_ENTERPRISES,Mesra Enterprises,HeritageBusiness,gemstones,tangible,Kampong Gelam,741 North Bridge Road,2002,,Heritage business (gemstones).,S06;S04,5,0.0
+BZ_MING_SING_FLOWERS,Ming Sing Flowers,HeritageBusiness,n/s,tangible,Kampong Gelam,,,,Heritage business (n/s).,S06,2,0.0
+BZ_NAN_HWA_CHONG_FISH_HEAD_STEA,Nan Hwa Chong Fish-Head Steamboat,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,2,0.0
+BZ_OSMAN_SILK_HOUSE,Osman Silk House,HeritageBusiness,textile,tangible,Kampong Gelam,,,,Heritage business (textile).,S06,3,0.0
+BZ_PARAMOUNT_TRADERS_S_PTE_LTD,Paramount Traders (S) Pte Ltd,HeritageBusiness,textile,tangible,Kampong Gelam,,,,Heritage business (textile).,S06,3,0.0
+BZ_PRINCE_COFFEE_HOUSE,Prince Coffee House,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,2,0.0
+BZ_RISHI_HANDICRAFTS,Rishi Handicrafts,HeritageBusiness,rattanware,tangible,Kampong Gelam,,,,Heritage business (rattanware).,S06,2,0.0
+BZ_RUMAH_MAKAN_MINANG,Rumah Makan Minang,HeritageBusiness,food & drink,tangible,Kampong Gelam,18 & 48 Kandahar Street,1947,,Heritage business (food & drink).,S06;S04,6,0.0
+BZ_SABAR_MENANTI,Sabar Menanti,HeritageBusiness,food & drink,tangible,Kampong Gelam,747 North Bridge Road,1947,,Heritage business (food & drink).,S06;S04,5,0.0
+BZ_SIFR_AROMATICS,Sifr Aromatics,HeritageBusiness,aromatics,tangible,Kampong Gelam,,,,Heritage business (aromatics).,S06,3,0.0
+BZ_SIN_HIN_CHUAN_KEE,Sin Hin Chuan Kee,HeritageBusiness,sewing materials,tangible,Kampong Gelam,47 Clyde Street,,,Heritage business (sewing materials).,S06;S19,4,0.0028
+BZ_TENG_JOO_TEXTILES,Teng Joo Textiles,HeritageBusiness,textile,tangible,Kampong Gelam,,,,Heritage business (textile).,S06,3,0.0
+BZ_THAHIRAH_KAZURA_PTE_LTD,Thahirah Kazura Pte Ltd,HeritageBusiness,aromatics,tangible,Kampong Gelam,,,,Heritage business (aromatics).,S06,3,0.0
+BZ_THE_HERITAGE_SHOP,The Heritage Shop,HeritageBusiness,n/s,tangible,Kampong Gelam,,,,Heritage business (n/s).,S06,2,0.0
+BZ_TOKO_ALJUNIED,Toko Aljunied,HeritageBusiness,batik,tangible,Kampong Gelam,,,,Heritage business (batik).,S06,5,0.0224
+BZ_TOWN_CLINIC,Town Clinic,HeritageBusiness,clinic,tangible,Kampong Gelam,,,,Heritage business (clinic).,S06,2,0.0
+BZ_V_S_S_VARUSAI_MOHAMED_SONS,V.S.S. Varusai Mohamed & Sons,HeritageBusiness,pilgrimage necessities,tangible,Kampong Gelam,719 North Bridge Road,1935,,Heritage business (pilgrimage necessities).,S06;S04,6,0.0074
+BZ_VICTORY_RESTAURANT,Victory Restaurant,HeritageBusiness,food & drink,tangible,Kampong Gelam,,,,Heritage business (food & drink).,S06,3,0.0
+BZ_WARDAH_BOOKS,Wardah Books,HeritageBusiness,bookstore,tangible,Kampong Gelam,,,,Heritage business (bookstore).,S06,2,0.0
+BZ_WARONG_NASI_PARIAMAN,Warong Nasi Pariaman,HeritageBusiness,food & drink,tangible,Kampong Gelam,738 North Bridge Road,1948,,Heritage business (food & drink).,S06;S04,6,0.0
+CM_HOKKIEN,Hokkien community,Community,dialect group,intangible,Chinatown,,,,,S02;S03,7,0.0136
+CM_TEOCHEW,Teochew community,Community,dialect group,intangible,Chinatown,,,,,S02;S03,3,0.0037
+CM_CANTONESE,Cantonese community,Community,dialect group,intangible,Chinatown,,,,,S03;S16,9,0.0156
+CM_HAKKA,Hakka community,Community,dialect group,intangible,Chinatown,,,,,S02;S03,3,0.0007
+CM_CHULIA,Chulia / Indian Muslim community,Community,ethno-religious,intangible,Chinatown,,,,,S02;S03;S15,3,0.0008
+CM_HINDU,Indian Hindu community,Community,ethno-religious,intangible,Chinatown,,,,,S15;S18,1,0.0
+CM_CHMETH,Chinese Methodist community,Community,religious,intangible,Chinatown,,,,,S02,1,0.0
+CM_ROYAL,Malay royalty,Community,social group,intangible,Kampong Gelam,,,,,S04;S05,3,0.0261
+CM_JAVANESE,Javanese community,Community,ethnic group,intangible,Kampong Gelam,,,,,S04;S05,5,0.0007
+CM_SUMATRAN,Sumatran (incl. Minangkabau) community,Community,ethnic group,intangible,Kampong Gelam,,,,,S05,4,0.0
+CM_BAWEANESE,Baweanese community,Community,ethnic group,intangible,Kampong Gelam,,,,,S05,1,0.0
+CM_BANJARESE,Banjarese community,Community,ethnic group,intangible,Kampong Gelam,,,,,S05,1,0.0
+CM_ARAB,Arab community,Community,ethnic group,intangible,Kampong Gelam,,,,,S05,2,0.0
+CM_KGCHINESE,Chinese community of Kampong Gelam,Community,ethnic group,intangible,Kampong Gelam,,,,,S04;S05,3,0.0003
+CM_KGINDIAN,Indian community of Kampong Gelam,Community,ethnic group,intangible,Kampong Gelam,,,,,S04;S05,3,0.0096
+OR_JIAYING,"Jiaying (Meizhou), Guangdong",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_XINHUI,"Xinhui, Guangdong",OriginPlace,ancestral origin,intangible,,,,,,,2,0.0
+OR_PANYU,"Panyu, Guangdong",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_DONGGUAN,"Dongguan & Bao'an, Guangdong",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_HESHAN,"Heshan, Guangdong",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_ANXI,"Anxi, Fujian",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_XIAMEN,"Xiamen (Amoy), Fujian",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_YONGDING,"Yongding, Fujian",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_CHAOZHOU,Chaozhou (Teochew) prefecture,OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_TAISHAN,"Taishan/Kaiping/Enping, Guangdong",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_GZ,"Guangzhou/Huizhou/Zhaoqing, Guangdong",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_QUANZHOU,"Quanzhou, Fujian",OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+OR_NAGORE,"Nagore, South India",OriginPlace,ancestral origin,intangible,,,,,,,2,0.0204
+OR_MADRAS,"Madras, India",OriginPlace,ancestral origin,intangible,,,,,,,2,0.0189
+OR_MELAKA,Melaka,OriginPlace,ancestral origin,intangible,,,,,,,1,0.0
+PE_EUTONGSEN,Eu Tong Sen,Person,historical figure,intangible,,,,,builder of the Majestic Theatre (1927),S02,2,0.0
+PE_NPILLAY,Narayana Pillay,Person,historical figure,intangible,,,,,founder of Sri Mariamman Temple (1827),S15,1,0.0
+PE_HFATIMAH,Hajjah Fatimah,Person,historical figure,intangible,,,,,wealthy Malay lady from Melaka; mosque built on her residence site,S04,2,0.0026
+PE_TUNKUALI,Tunku Ali,Person,historical figure,intangible,,,,,commissioned the current Istana building c.1840,S04,1,0.0
+PE_SANTRY,Denis Santry,Person,historical figure,intangible,,,,,architect of the present Masjid Sultan,S04,1,0.0
+PE_ALSAGOFF,Syed Mohamed bin Ahmed Alsagoff,Person,historical figure,intangible,,,,,founder of Madrasah Alsagoff Al-Arabiah,S04,1,0.0
+PE_HAJIYUSOFF,Haji Yusoff,Person,historical figure,intangible,,,,,bought Gedung Kuning in 1912,S04,1,0.0
+PE_ABDULRAHIMAN,M. Abdul Rahiman,Person,historical figure,intangible,,,,,founder of Islamic Restaurant; came from Madras in 1900,S04,2,0.0173
+ICH_OPERA,Chinese Opera,ICHElement,Performing Arts,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S09,7,0.0162
+ICH_HAWKER,Hawker Culture,ICHElement,Food Heritage / Social Practices,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S11,4,0.0003
+ICH_SONGKOK,Making and Wearing of Songkok,ICHElement,Traditional Craftsmanship,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S10,4,0.0267
+ICH_KEBAYA,Craft and Practices related to Kebaya,ICHElement,Traditional Craftsmanship,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S08,1,0.0
+ICH_BAJU,Making and Wearing of Baju Kurung,ICHElement,Traditional Craftsmanship,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S08,1,0.0
+ICH_MALAYMUSIC,Traditional Malay Music,ICHElement,Performing Arts,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S08,0,0.0
+ICH_MALAYMED,Traditional Malay Medicine,ICHElement,Knowledge & Practices concerning Nature,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S08,0,0.0
+ICH_INDIANCUISINE,Indian Cuisine in Singapore,ICHElement,Food Heritage,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S08,0,0.0
+ICH_KAYAKOPI,Traditional Breakfast of Kaya and Kopi,ICHElement,Food Heritage,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S08,0,0.0
+ICH_WAYANG,Wayang Kulit,ICHElement,Performing Arts,intangible,,,,,Listed in NHB's Intangible Cultural Heritage inventory.,S08,0,0.0
+PX_CLAN,Clan & huay kuan associational life,Practice,Social Practices,intangible,Chinatown,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S02;S03,18,0.0398
+PX_TCM,Traditional Chinese medicine (charitable clinics),Practice,Knowledge & Practices,intangible,Chinatown,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S02;S03,1,0.0
+PX_RICKSHAW,Rickshaw transport,Practice,Livelihoods (historic),intangible,Chinatown,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S02;S03,1,0.0
+PX_WATERCART,Bullock water-cart water supply,Practice,Livelihoods (historic),intangible,Chinatown,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S12;S17,2,0.0
+PX_HINDU,Hindu temple worship,Practice,Social Practices / Rituals,intangible,Chinatown,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S18,1,0.0
+PX_ISLAMIC,Islamic worship & religious education,Practice,Social Practices / Rituals,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04,7,0.037
+PX_HAJJ,Hajj pilgrimage services & brokering,Practice,Social Practices,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S05;S06,3,0.0051
+PX_BLACKSMITH,Blacksmithing & foundry work,Practice,Traditional Craftsmanship,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S05,3,0.0
+PX_COPPER,Coppersmithing,Practice,Traditional Craftsmanship,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S05,1,0.0
+PX_GEM,Gem & diamond trading / setting,Practice,Traditional Craftsmanship / Trade,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S06,2,0.0001
+PX_ATTAR,Attar & perfume-making,Practice,Traditional Craftsmanship,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S06,3,0.0002
+PX_BATIK,Batik & textile trade,Practice,Traditional Craftsmanship / Trade,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S06,10,0.0211
+PX_JAVAARTS,Javanese theatre & performing arts,Practice,Performing Arts,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S05,2,0.0
+PX_KERONCONG,Keroncong music & Malay film,Practice,Performing Arts,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04,1,0.0
+PX_PRINT,Malay printing & publishing,Practice,Knowledge / Trade,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S20,1,0.0
+PX_NASIPADANG,Nasi padang (Minangkabau cuisine),Practice,Food Heritage,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S06,4,0.0002
+PX_BIRYANI,Nasi biryani & murtabak (Indian-Muslim cuisine),Practice,Food Heritage,intangible,Kampong Gelam,,,,Practice/trade documented in source; not (yet) a separate NHB ICH inventory entry.,S04;S06,2,0.0026
+DS_NM,National Monument,Designation,Preservation of Monuments Act,tangible,,,,,77 National Monuments in NHB list.,S01,11,0
+DS_CA1989,Conservation Area (1989),Designation,URA conservation,tangible,,,1989,,"10 conservation areas gazetted 1989, incl. Chinatown's four precincts and Kampong Glam.",S17;S13,6,0
+TR_CTCLAN,Chinatown Clans & Associations Trail,Trail,heritage trail,intangible,Chinatown,,,,URA/SFCCA trail (27+ sites).,S02;S03,30,0
+TR_KGHT,Kampong Glam Heritage Trail,Trail,heritage trail,intangible,Kampong Gelam,,,,"NHB trail (2012), two routes.",S04;S05,25,0
+TR_KGCEP,Kampong Gelam Heritage Business Map,Trail,community mapping,intangible,Kampong Gelam,,2022,,NHB-URA citizen engagement project; 451 businesses mapped.,S06;S07,45,0
+PD_EARLY,Early settlement (1819-1866),Period,historical period,intangible,,,1819,1866,Analytical period used for derived links.,,13,0
+PD_COLONY,Crown Colony (1867-1941),Period,historical period,intangible,,,1867,1941,Analytical period used for derived links.,,27,0
+PD_WAR,War & Occupation (1942-1945),Period,historical period,intangible,,,1942,1945,Analytical period used for derived links.,,0,0
+PD_POSTWAR,Post-war & merger (1946-1964),Period,historical period,intangible,,,1946,1964,Analytical period used for derived links.,,8,0
+PD_INDEP,Independent Singapore (1965- ),Period,historical period,intangible,,,1965,,Analytical period used for derived links.,,7,0
+EV_WWII,Second World War / Sino-Japanese War,Event,war,intangible,,,1937,1945,,S02;S03,3,0.0003
+EV_HAWKERRESETTLE,Street hawker resettlement into hawker centres (1970s),Event,policy,intangible,,,1970,1979,,S04;S11,3,0.0
+EV_CONSERV1989,1989 conservation gazette,Event,policy,intangible,,,1989,,,S17;S13,1,0.0
