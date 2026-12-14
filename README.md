@@ -1,5 +1,8 @@
 # StoryPath
 
+**Try it:** [Route planner](https://huchongshuang.github.io/storypath/) · [Knowledge graph](https://huchongshuang.github.io/storypath/storypath/kg/)
+**How to use it:** [User guide (English)](docs/USER_GUIDE.md) · [使用说明（中文）](docs/USER_GUIDE.zh-CN.md)
+
 Personalised heritage walking routes for Singapore's Chinatown and Kampong Gelam, built on a provenance-tracked heritage knowledge graph.
 
 - **Route planner** (`storypath/index.html`): a free-text request is decomposed by an LLM into hard and soft constraints, sites are scored from the knowledge graph, and an orienteering-problem solver returns a timed walking itinerary, with a Pareto comparison against a score-only baseline.

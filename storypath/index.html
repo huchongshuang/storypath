@@ -41,6 +41,7 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 .top{height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line)}
 .brand{font-weight:600;font-size:15px;white-space:nowrap}.brand small{font-weight:400;color:var(--mute);margin-left:8px;font-size:13px}
 .sp{flex:1}
+.help{font-size:13px;color:var(--mute);text-decoration:none;padding:6px 8px}.help:hover{color:var(--ink)}
 .llmbtn{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-size:13px;color:var(--mute);max-width:52vw}
 .llmbtn span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}.dot.on{background:#2fa65a}
@@ -49,6 +50,7 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 <header class="top">
 <div class="brand">StoryPath<small>Route planner · Chinatown &amp; Kampong Gelam</small></div>
 <div class="sp"></div>
+<a class="help" href="https://github.com/huchongshuang/storypath/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener">Help</a>
 <button class="llmbtn" id="cfgopen" aria-haspopup="dialog"><span class="dot" id="llmdot"></span><span id="llm">LLM…</span></button>
 </header>
 
@@ -184,6 +186,7 @@ summary{cursor:pointer}
 <h3>Data and assumptions</h3>
 <p id="dimlist"></p>
 <p>Walking times use OSRM foot routing on OpenStreetMap (82 × 82 pairs). Opening hours and visit lengths are placeholders by site type; clan associations are mostly seen from outside. Replace these with surveyed data before any evaluation.</p>
+<p>Full user guide: <a href="https://github.com/huchongshuang/storypath/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener">English</a> · <a href="https://github.com/huchongshuang/storypath/blob/main/docs/USER_GUIDE.zh-CN.md" target="_blank" rel="noopener">中文</a>. Feedback: <a href="https://github.com/huchongshuang/storypath/issues" target="_blank" rel="noopener">GitHub issues</a>.</p>
 <p class="m sm">Map data and tiles © OpenStreetMap contributors (ODbL); walking paths by the FOSSGIS OSRM service. For heavy public use, set your own tile provider in config.js (tileUrl, tileAttribution). Heritage data: NHB, Roots.sg, URA and others; see the knowledge graph page.</p>
 </div>
 </section>
