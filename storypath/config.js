@@ -16,5 +16,7 @@ window.STORYPATH_CONFIG = {
   allowUserKeys: true,       // false hides the own-key options from visitors
   lockProvider: false,       // true stops visitors from changing the provider
   baseUrl: "https://api.openai.com/v1",  // default for OpenAI-compatible mode
-  model: ""                  // default model name for own-key modes (visitors can change it)
+  model: "",                 // default model name for own-key modes (visitors can change it)
+  tileUrl: "",               // optional map tiles, e.g. "https://{s}.tile.example.com/{z}/{x}/{y}.png"; default OpenStreetMap
+  tileAttribution: ""        // attribution HTML for your tile provider
 };

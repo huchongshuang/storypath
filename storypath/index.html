@@ -101,6 +101,7 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 .pnl{flex:1;overflow:auto;padding:16px}.pnl[hidden]{display:none}
 #p-map{padding:0;position:relative;overflow:hidden;background:var(--panel)}
 #lmap{position:absolute;inset:0;visibility:hidden;background:var(--panel)}
+#lmap.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 .leaflet-container{font:12px/1.4 Inter,system-ui,sans-serif}
 .pin span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:600;font-size:12px;border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.35)}
 .pin.on span{transform:scale(1.25)}
@@ -183,7 +184,7 @@ summary{cursor:pointer}
 <h3>Data and assumptions</h3>
 <p id="dimlist"></p>
 <p>Walking times use OSRM foot routing on OpenStreetMap (82 × 82 pairs). Opening hours and visit lengths are placeholders by site type; clan associations are mostly seen from outside. Replace these with surveyed data before any evaluation.</p>
-<p class="m sm">Map data © OpenStreetMap contributors (ODbL); basemap © CARTO; walking paths by the FOSSGIS OSRM service. Heritage data: NHB, Roots.sg, URA and others; see the knowledge graph page.</p>
+<p class="m sm">Map data and tiles © OpenStreetMap contributors (ODbL); walking paths by the FOSSGIS OSRM service. For heavy public use, set your own tile provider in config.js (tileUrl, tileAttribution). Heritage data: NHB, Roots.sg, URA and others; see the knowledge graph page.</p>
 </div>
 </section>
 </main>
@@ -477,7 +478,8 @@ let LM=null,MODE="schem",TILE=false,lyrAll=null,lyrRoute=null,MK=[];const WALKC=
 function initLeaflet(){if(!window.L||LM)return;
   try{const th=document.documentElement.dataset.theme,dark=th?th==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
     LM=L.map("lmap",{zoomSnap:.5}).setView([1.292,103.852],15);
-    const t=L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?"dark_all":"light_all"}/{z}/{x}/{y}{r}.png`,{subdomains:"abcd",maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(LM);
+    const t=L.tileLayer(SITE.tileUrl||"https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:SITE.tileAttribution||'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(LM);
+    if(dark)$("#lmap").classList.add("dk");
     t.on("tileload",()=>{if(!TILE){TILE=true;setMode("leaflet")}});
     lyrAll=L.layerGroup().addTo(LM);lyrRoute=L.layerGroup().addTo(LM);}catch(e){LM=null}
   setTimeout(()=>{if(!TILE)setMode("schem")},5000)}
