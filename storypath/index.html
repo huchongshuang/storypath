@@ -499,8 +499,8 @@ function drawLeaf(res,refit){
   for(const [n,c] of Object.entries(STARTS))L.circleMarker(c,{radius:4,weight:2,color:HEX.dot,fillColor:"#fff",fillOpacity:1}).bindTooltip(esc(n)).addTo(lyrAll);
   const b=[];
   if(route.length){const pts=[res.S,...route.map(x=>[x.p.lat,x.p.lon]),...(res.E?[res.E]:[])];pts.forEach(q=>b.push(q));
-    const line=L.polyline(pts,{color:"#3d4148",weight:3,opacity:.75,dashArray:"5 7"}).addTo(lyrRoute);
-    walkGeom(pts).then(g=>{if(R===res&&MODE==="leaflet"){line.setLatLngs(g);line.setStyle({dashArray:null})}}).catch(()=>{$("#maphint").textContent="Walking paths unavailable; lines are straight"});
+    const casing=L.polyline(pts,{color:"#fff",weight:7,opacity:.85}).addTo(lyrRoute),line=L.polyline(pts,{color:"#2357d9",weight:4,opacity:.95,dashArray:"6 7"}).addTo(lyrRoute);
+    walkGeom(pts).then(g=>{if(R===res&&MODE==="leaflet"){casing.setLatLngs(g);line.setLatLngs(g);line.setStyle({dashArray:null})}}).catch(()=>{$("#maphint").textContent="Walking paths unavailable; lines are straight"});
     L.marker(res.S,{icon:L.divIcon({className:"",html:'<div class="sq"></div>',iconSize:[12,12]})}).bindTooltip(esc(res.h.start),{permanent:true,direction:"left",offset:[-8,0],className:"lab"}).addTo(lyrRoute);
     route.forEach((x,i)=>{const p=x.p,col=p.precinct==="Chinatown"?HEX.ct:HEX.kg;
       const m=L.marker([p.lat,p.lon],{icon:L.divIcon({className:"pin"+(i===HL?" on":""),html:`<span style="background:${col}">${i+1}</span>`,iconSize:[24,24]}),zIndexOffset:1000+i})
