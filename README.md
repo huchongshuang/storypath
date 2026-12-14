@@ -38,3 +38,7 @@ Never commit API keys.
 - Coordinates and walking distances: © OpenStreetMap contributors (ODbL); walking distances via OSRM's foot profile.
 - Site descriptions are short summaries written for this project; see `data/sources.csv` for the original sources.
 - Opening hours and visit durations are placeholders by site type and must be replaced with surveyed data before any public use or evaluation.
+
+## Licence
+
+Code: MIT (see `LICENSE`). Map-derived data (coordinates, walking distances) remain under ODbL © OpenStreetMap contributors; heritage information belongs to the cited sources.
