@@ -30,6 +30,8 @@ input[type=checkbox]{min-height:0;padding:0;margin:0 6px 0 0;vertical-align:-2px
 label:has(>input[type=checkbox]){display:flex;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>window.STORYPATH_CONFIG=window.STORYPATH_CONFIG||{};</script>
 <script src="config.js"></script>
 </head>
@@ -64,7 +66,7 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 .stats div{background:var(--bg);padding:10px 16px}.stats b{display:block;font-size:16px;font-weight:600}.stats span{font-size:12px;color:var(--mute)}
 .stats:empty{display:none}
 .it{list-style:none;margin:0;padding:8px 0;flex:1}
-.stop{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 16px;cursor:default}
+.stop{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 16px;cursor:pointer}
 .stop:hover,.stop.hl{background:var(--panel)}
 .num{width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;margin-top:1px}
 .num.end{background:var(--pri);color:var(--on-pri);border-radius:5px}
@@ -98,8 +100,16 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .pnl{flex:1;overflow:auto;padding:16px}.pnl[hidden]{display:none}
 #p-map{padding:0;position:relative;overflow:hidden;background:var(--panel)}
+#lmap{position:absolute;inset:0;visibility:hidden;background:var(--panel)}
+.leaflet-container{font:12px/1.4 Inter,system-ui,sans-serif}
+.pin span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:600;font-size:12px;border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.35)}
+.pin.on span{transform:scale(1.25)}
+.sq{width:12px;height:12px;border-radius:3px;background:var(--pri);border:2px solid var(--bg)}
+.leaflet-tooltip.lab{background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:none;padding:1px 6px;font-weight:500}
+.leaflet-tooltip.lab::before{display:none}
+.leaflet-popup-content{margin:10px 12px;line-height:1.5}.leaflet-popup-content b{font-weight:600}
 #svg{position:absolute;inset:0;width:100%;height:100%}
-.legend{position:absolute;left:12px;bottom:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.legend{position:absolute;z-index:800;left:12px;bottom:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;max-width:calc(100% - 24px)}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 @media(max-width:900px){.app{grid-template-columns:1fr;height:auto}.side{border-right:0;overflow:visible}.main{min-height:80vh}#p-map{min-height:60vh}}
 </style>
@@ -111,8 +121,8 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 <button role="tab" aria-selected="false" data-p="p-log">Log</button>
 <button role="tab" aria-selected="false" data-p="p-about">About</button>
 </div>
-<div class="pnl" id="p-map" role="tabpanel"><svg id="svg" role="img" aria-label="Route map"></svg>
-<div class="legend"><span><i style="background:var(--ct)"></i>Chinatown</span><span><i style="background:var(--kg)"></i>Kampong Gelam</span><span><i style="background:var(--dot)"></i>not selected</span><span>Straight lines; times use walking routes</span></div></div>
+<div class="pnl" id="p-map" role="tabpanel"><div id="lmap" aria-label="Map"></div><svg id="svg" role="img" aria-label="Route map"></svg>
+<div class="legend"><span><i style="background:var(--ct)"></i>Chinatown</span><span><i style="background:var(--kg)"></i>Kampong Gelam</span><span><i style="background:var(--dot)"></i>not selected</span><span id="maphint">Loading map…</span></div></div>
 
 <style>
 .cmpgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
@@ -173,7 +183,7 @@ summary{cursor:pointer}
 <h3>Data and assumptions</h3>
 <p id="dimlist"></p>
 <p>Walking times use OSRM foot routing on OpenStreetMap (82 × 82 pairs). Opening hours and visit lengths are placeholders by site type; clan associations are mostly seen from outside. Replace these with surveyed data before any evaluation.</p>
-<p class="m sm">Map data © OpenStreetMap contributors (ODbL). Heritage data: NHB, Roots.sg, URA and others; see the knowledge graph page.</p>
+<p class="m sm">Map data © OpenStreetMap contributors (ODbL); basemap © CARTO; walking paths by the FOSSGIS OSRM service. Heritage data: NHB, Roots.sg, URA and others; see the knowledge graph page.</p>
 </div>
 </section>
 </main>
@@ -224,7 +234,7 @@ let D,P,byId,DIM,DZH=DIMEN,C=null,R=null,sample=null,HL=-1;
 $("#ex").innerHTML="Try: "+EX.map((e,i)=>`<button type="button" data-i="${i}">${esc(e[0])}</button>`).join("");
 $("#ex").addEventListener("click",e=>{const b=e.target.closest("button");if(b)$("#req").value=EX[b.dataset.i][1]});
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showTab(b.dataset.p)});
-function showTab(id){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===id));document.querySelectorAll(".pnl").forEach(p=>p.hidden=p.id!==id);if(id==="p-map"&&D)drawMap(R);if(id==="p-cmp"&&PF.length)drawPF()}
+function showTab(id){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===id));document.querySelectorAll(".pnl").forEach(p=>p.hidden=p.id!==id);if(id==="p-map"&&D){if(MODE==="leaflet"&&LM)LM.invalidateSize();else drawSchem(R)}if(id==="p-cmp"&&PF.length)drawPF()}
 const openCfg=on=>{$("#cfg").classList.toggle("on",on);$("#scrim").classList.toggle("on",on);if(on){cfgForm();$("#c_pv").focus()}};
 $("#cfgx").addEventListener("click",()=>openCfg(false));$("#scrim").addEventListener("click",()=>openCfg(false));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openCfg(false)});
@@ -322,7 +332,7 @@ const TAU=.1,RHO=40;
 fetch(new URL("wp2.json",location.href.replace(/\/storypath$/,"/storypath/"))).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{D=j;P=j.pois;WN=j.walk.ids.length;WS=j.walk.m;j.walk.ids.forEach((id,i)=>WI.set(id,i));
   RN=j.rel.ids.length;RS=j.rel.m;j.rel.ids.forEach((id,i)=>RI.set(id,i));for(const t of j.themes)TH.set(t.id,{...t,set:new Set(t.pois)});byId=new Map(P.map(p=>[p.id,p]));DIM=j.dims;
   $("#dimlist").textContent=P.length+" geolocated sites. Profile dimensions: "+DZH.join(", ")+".";
-  drawMap();}).catch(()=>{$("#it").innerHTML=location.protocol==="file:"?'<li class="empty">The data file can’t be loaded when the page is opened straight from disk. Run <code>python -m http.server</code> in this folder and open <code>http://localhost:8000</code>, or use the online version.</li>':'<li class="empty">Couldn’t load wp2.json. Check that it sits next to index.html.</li>'});
+  initLeaflet();drawMap();}).catch(()=>{$("#it").innerHTML=location.protocol==="file:"?'<li class="empty">The data file can’t be loaded when the page is opened straight from disk. Run <code>python -m http.server</code> in this folder and open <code>http://localhost:8000</code>, or use the online version.</li>':'<li class="empty">Couldn’t load wp2.json. Check that it sits next to index.html.</li>'});
 (async()=>{try{const c=window.claude;sample=c&&c.use?await c.use("sample"):null}catch(e){sample=null}llmStatus()})();
 setTimeout(llmStatus,8000);llmStatus();
 
@@ -443,7 +453,7 @@ function solve(c,o={}){
 
 // ---------- render
 const PCOL=p=>p.precinct==="Chinatown"?"var(--ct)":"var(--kg)";
-function drawMap(res){
+function drawSchem(res){
   const svg=$("#svg"),W=svg.clientWidth||600,H=svg.clientHeight||420;if(!P)return;
   const route=res&&res.route?res.route.sched.map(x=>x.p):[];
   const focus=route.length?[...route.map(p=>[p.lat,p.lon]),res.S,...(res.E?[res.E]:[])]:P.map(p=>[p.lat,p.lon]);
@@ -460,13 +470,51 @@ function drawMap(res){
     g+=`<rect x="${sx-6}" y="${sy-6}" width="12" height="12" rx="2" fill="var(--pri)"/><text x="${left?sx-10:sx+10}" y="${sy+4}" text-anchor="${left?"end":"start"}" font-size="12" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${esc(res.h.start)}</text>`;
     route.forEach((p,i)=>{const x=X(p.lon),y=Y(p.lat),on=i===HL;
       g+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${on?13:10}" fill="${PCOL(p)}" stroke="var(--panel)" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">${i+1}</text><title>${esc(p.label)}</title></g>`;
-      if(on)g+=`<text x="${x+16}" y="${y+4}" font-size="12" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${esc(p.label)}</text>`});}
+      g+=`<text x="${x+15}" y="${y+4}" font-size="${on?13:11.5}" font-weight="${on?600:500}" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${esc(p.label.length>34&&!on?p.label.slice(0,32)+"…":p.label)}</text>`});}
   svg.innerHTML=g;}
-new ResizeObserver(()=>{if(D)drawMap(R)}).observe($("#p-map"));
+const HEX={ct:"#d0442b",kg:"#c08a00",dot:"#9aa0a6"};
+let LM=null,MODE="schem",TILE=false,lyrAll=null,lyrRoute=null,MK=[];const WALKC=new Map();
+function initLeaflet(){if(!window.L||LM)return;
+  try{const th=document.documentElement.dataset.theme,dark=th?th==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+    LM=L.map("lmap",{zoomSnap:.5}).setView([1.292,103.852],15);
+    const t=L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?"dark_all":"light_all"}/{z}/{x}/{y}{r}.png`,{subdomains:"abcd",maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(LM);
+    t.on("tileload",()=>{if(!TILE){TILE=true;setMode("leaflet")}});
+    lyrAll=L.layerGroup().addTo(LM);lyrRoute=L.layerGroup().addTo(LM);}catch(e){LM=null}
+  setTimeout(()=>{if(!TILE)setMode("schem")},5000)}
+function setMode(m){MODE=m;$("#lmap").style.visibility=m==="leaflet"?"visible":"hidden";$("#svg").style.display=m==="leaflet"?"none":"";
+  $("#maphint").textContent=m==="leaflet"?"Route follows walking paths; click a stop for details":"Schematic view (map tiles unavailable here); lines are straight";
+  if(m==="leaflet")LM.invalidateSize();drawMap(R,true)}
+function popup(p,x){const ll=`${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+  return`<b>${esc(p.label)}</b><br>${x?hhmm(x.start)+" · "+p._d+" min · ":""}${esc(p.sub)}${p.year?" · "+esc(p.year):""}<br>${p.addr?esc(p.addr)+"<br>":""}<span style="color:#888">${ll}</span><br><a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=19/${p.lat}/${p.lon}" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">Google Maps</a>`}
+async function walkGeom(pts){const key=pts.map(q=>q[0].toFixed(5)+","+q[1].toFixed(5)).join(";");if(WALKC.has(key))return WALKC.get(key);
+  const r=await fetch("https://routing.openstreetmap.de/routed-foot/route/v1/foot/"+pts.map(q=>q[1]+","+q[0]).join(";")+"?overview=full&geometries=geojson");
+  if(!r.ok)throw new Error(r.status);const j=await r.json();const g=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);WALKC.set(key,g);return g}
+function drawLeaf(res,refit){
+  lyrAll.clearLayers();lyrRoute.clearLayers();MK=[];
+  const route=res&&res.route?res.route.sched:[],rs=new Set(route.map(x=>x.p.id)),cs=new Set(res?res.cand.map(p=>p.id):P.map(p=>p.id));
+  for(const p of P){if(rs.has(p.id))continue;const col=!route.length&&cs.has(p.id)?(p.precinct==="Chinatown"?HEX.ct:HEX.kg):HEX.dot;
+    L.circleMarker([p.lat,p.lon],{radius:4.5,weight:1,color:"#fff",fillColor:col,fillOpacity:.95}).bindTooltip(esc(p.label)).bindPopup(popup(p)).addTo(lyrAll)}
+  for(const [n,c] of Object.entries(STARTS))L.circleMarker(c,{radius:4,weight:2,color:HEX.dot,fillColor:"#fff",fillOpacity:1}).bindTooltip(esc(n)).addTo(lyrAll);
+  const b=[];
+  if(route.length){const pts=[res.S,...route.map(x=>[x.p.lat,x.p.lon]),...(res.E?[res.E]:[])];pts.forEach(q=>b.push(q));
+    const line=L.polyline(pts,{color:"#3d4148",weight:3,opacity:.75,dashArray:"5 7"}).addTo(lyrRoute);
+    walkGeom(pts).then(g=>{if(R===res&&MODE==="leaflet"){line.setLatLngs(g);line.setStyle({dashArray:null})}}).catch(()=>{$("#maphint").textContent="Walking paths unavailable; lines are straight"});
+    L.marker(res.S,{icon:L.divIcon({className:"",html:'<div class="sq"></div>',iconSize:[12,12]})}).bindTooltip(esc(res.h.start),{permanent:true,direction:"left",offset:[-8,0],className:"lab"}).addTo(lyrRoute);
+    route.forEach((x,i)=>{const p=x.p,col=p.precinct==="Chinatown"?HEX.ct:HEX.kg;
+      const m=L.marker([p.lat,p.lon],{icon:L.divIcon({className:"pin"+(i===HL?" on":""),html:`<span style="background:${col}">${i+1}</span>`,iconSize:[24,24]}),zIndexOffset:1000+i})
+        .bindTooltip(esc(p.label),{permanent:true,direction:"right",offset:[14,0],className:"lab"}).bindPopup(popup(p,x)).addTo(lyrRoute);
+      m.on("mouseover",()=>hl(i));MK.push(m)})}
+  else P.forEach(p=>b.push([p.lat,p.lon]));
+  if(refit&&b.length)LM.fitBounds(b,{padding:[60,60],maxZoom:18})}
+function drawMap(res,refit){if(!P)return;if(MODE==="leaflet"&&LM)drawLeaf(res,refit!==false);else drawSchem(res)}
+new ResizeObserver(()=>{if(!D)return;if(MODE==="leaflet"&&LM)LM.invalidateSize();else drawSchem(R)}).observe($("#p-map"));
+$("#it").addEventListener("click",e=>{if(e.target.closest("summary,a"))return;const li=e.target.closest(".stop[data-i]");if(!li||!R||!R.route)return;const i=+li.dataset.i;
+  if(MODE==="leaflet"&&MK[i]){showTab("p-map");LM.setView(MK[i].getLatLng(),Math.max(LM.getZoom(),17));MK[i].openPopup()}});
 $("#svg").addEventListener("mouseover",e=>{const g=e.target.closest("g[data-i]");if(g)hl(+g.dataset.i)});
 $("#it").addEventListener("mouseover",e=>{const li=e.target.closest(".stop[data-i]");hl(li?+li.dataset.i:-1)});
 $("#it").addEventListener("mouseleave",()=>hl(-1));
-function hl(i){if(i===HL)return;HL=i;document.querySelectorAll(".stop").forEach(li=>li.classList.toggle("hl",+li.dataset.i===i));drawMap(R)}
+function hl(i){if(i===HL)return;HL=i;document.querySelectorAll(".stop").forEach(li=>li.classList.toggle("hl",+li.dataset.i===i));
+  if(MODE==="leaflet")MK.forEach((m,j)=>{const el=m.getElement();if(el)el.classList.toggle("on",j===i)});else drawSchem(R)}
 
 function render(res){
   R=res;HL=-1;drawMap(res);$("#log").innerHTML=res.log.map(l=>`<li>${esc(l)}</li>`).join("");
@@ -489,7 +537,7 @@ function render(res){
       <p>Score ${p._s.toFixed(0)} · match ${p._m.toFixed(2)} (cosine ${p._cos.toFixed(2)}, peak ${p._pk.toFixed(2)}) · significance ${p.sig}</p>
       ${prev&&rv>=.05?`<p>Link to previous stop (r = ${rv.toFixed(2)}): ${pth?esc(prev.label)+" → "+pth.map(id=>esc(D.labels[id]||id)).join(" → ")+" → here":"embedding similarity only"}</p>`:""}
       ${hit.length?`<p>Themes: ${hit.map(id=>esc(TH.get(id).label)).join("; ")}</p>`:""}
-      <p>${esc(p.addr)}${src?" · sources "+src:""}</p></details></div></li>`)});
+      <p>${esc(p.addr)}${p.addr?" · ":""}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} · <a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=19/${p.lat}/${p.lon}" target="_blank" rel="noopener">map</a>${src?" · sources "+src:""}</p></details></div></li>`)});
   if(res.E){items.push(`<li class="walk">${Math.round(ev.back.t)} min walk · ${(ev.back.km*1000).toFixed(0)} m</li>`);items.push(`<li class="stop"><span class="num end">↩</span><div><div class="row"><b>${esc(h.end==="same"?h.start:h.end)}</b><time>${hhmm(ev.end)}</time></div></div></li>`)}
   $("#it").innerHTML=items.join("");$("#storyout").textContent="";llmStatus();}
 
