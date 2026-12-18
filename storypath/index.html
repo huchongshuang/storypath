@@ -87,6 +87,7 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 <form class="ask" id="ask">
 <label for="req">What would you like to see?</label>
 <textarea id="req">I have three hours this afternoon and want to understand Chinese migration and clan associations. Starting from Chinatown MRT, with a hawker-centre meal on the way, and not too much walking.</textarea>
+<div class="sty"><label for="sty">Story style</label><select id="sty"><option value="auto">Decide from my request</option><option value="community">Follow one community in depth</option><option value="contrast">Contrast cultures side by side</option></select></div>
 <div class="ex" id="ex"></div>
 <div class="go"><button class="btn pri" id="run" type="submit">Plan route</button><span id="prog" aria-live="polite"></span></div>
 </form>
@@ -96,6 +97,7 @@ label:has(>input[type=checkbox]){display:flex;align-items:center}
 </aside>
 
 <style>
+.sty{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:13px}.sty label{margin:0;white-space:nowrap}.sty select{flex:1;min-width:0}
 .main{display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
 .tabs button{border:0;background:none;padding:12px 10px;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
@@ -329,12 +331,16 @@ $("#c_clear").addEventListener("click",()=>{CFG.apiKey="";$("#c_key").value="";s
 $("#c_test").addEventListener("click",async()=>{readCfg();$("#c_msg").textContent="Testing…";try{const t=await llm('Reply with the JSON {"ok":true} and nothing else.',{maxTokens:30,purpose:"test"});$("#c_msg").textContent=/ok/.test(t)?"Connected ✓ "+providerLabel()+". Press Save to keep it.":"Got a reply, but not the expected one: "+t.slice(0,80)}catch(e){$("#c_msg").textContent=e&&e.message||String(e)}});
 
 let WI=new Map(),WN=0,WS="";const wdist=(i,j)=>parseInt(WS.substr((i*WN+j)*2,2),36)*10;
-let RI=new Map(),RN=0,RS="",TH=new Map(),PF=[];
+let RI=new Map(),RN=0,RS="",TH=new Map(),PF=[],BI=new Map(),BN=0,BS="",BW={},CU={};
 const relv=(a,b)=>{const i=RI.get(a.id),j=RI.get(b.id);return i==null||j==null?0:parseInt(RS.substr((i*RN+j)*2,2),36)/1295};
 const relPath=(a,b)=>{const k=a.id<b.id?a.id+"|"+b.id:b.id+"|"+a.id,p=D.rel.paths[k];return p?(a.id<b.id?p:[...p].reverse()):null};
-const TAU=.1,RHO=40;
+const TAU=.1,RHO=40,RHO_C=30,SAMEG=12;
+const bridgev=(a,b)=>{const i=BI.get(a.id),j=BI.get(b.id);return i==null||j==null?0:parseInt(BS.substr((i*BN+j)*2,2),36)/1295};
+const bridgeWhy=(a,b)=>BW[a.id+"|"+b.id]||BW[b.id+"|"+a.id]||"";
+const groups=p=>CU[p.id]||[];
+const relFor=c=>c&&c.soft&&c.soft.story==="contrast"?bridgev:relv;
 fetch(new URL("wp2.json",location.href.replace(/\/storypath$/,"/storypath/"))).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{D=j;P=j.pois;WN=j.walk.ids.length;WS=j.walk.m;j.walk.ids.forEach((id,i)=>WI.set(id,i));
-  RN=j.rel.ids.length;RS=j.rel.m;j.rel.ids.forEach((id,i)=>RI.set(id,i));for(const t of j.themes)TH.set(t.id,{...t,set:new Set(t.pois)});byId=new Map(P.map(p=>[p.id,p]));DIM=j.dims;
+  RN=j.rel.ids.length;RS=j.rel.m;j.rel.ids.forEach((id,i)=>RI.set(id,i));if(j.bridge){BN=j.bridge.ids.length;BS=j.bridge.m;BW=j.bridge.why||{};j.bridge.ids.forEach((id,i)=>BI.set(id,i))}CU=j.cult||{};for(const t of j.themes)TH.set(t.id,{...t,set:new Set(t.pois)});byId=new Map(P.map(p=>[p.id,p]));DIM=j.dims;
   $("#dimlist").textContent=P.length+" geolocated sites. Profile dimensions: "+DZH.join(", ")+".";
   initLeaflet();drawMap();}).catch(()=>{$("#it").innerHTML=location.protocol==="file:"?'<li class="empty">The data file can’t be loaded when the page is opened straight from disk. Run <code>python -m http.server</code> in this folder and open <code>http://localhost:8000</code>, or use the online version.</li>':'<li class="empty">Couldn’t load wp2.json. Check that it sits next to index.html.</li>'});
 (async()=>{try{const c=window.claude;sample=c&&c.use?await c.use("sample"):null}catch(e){sample=null}llmStatus()})();
@@ -345,7 +351,7 @@ const toMin=s=>{const m=/(\d{1,2})[:：](\d{2})/.exec(s||"");return m?(+m[1])*60
 const hhmm=m=>{m=Math.round(m);return`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`};
 
 // ---------- 1. requirement decomposition
-function defaults(){return{summary:"",hard:{time_budget_min:180,start_time:"14:00",start:"Chinatown MRT",end:"same",precincts:["Chinatown","Kampong Gelam"],mobility:"normal",max_walk_km:4,max_stops:8,must_include:[],exclude:[],exclude_categories:[],include_meal:false,visit_all_precincts:false,themes:[],theme_mode:"soft",narrative_chain:false,chain_breaks:1},soft:{weights:Object.fromEntries(DIM.map(d=>[d,.2])),pace:"normal",coherence:.25,diversity:.5},assumptions:[]}}
+function defaults(){return{summary:"",hard:{time_budget_min:180,start_time:"14:00",start:"Chinatown MRT",end:"same",precincts:["Chinatown","Kampong Gelam"],mobility:"normal",max_walk_km:4,max_stops:8,must_include:[],exclude:[],exclude_categories:[],include_meal:false,visit_all_precincts:false,themes:[],theme_mode:"soft",narrative_chain:false,chain_breaks:1},soft:{weights:Object.fromEntries(DIM.map(d=>[d,.2])),pace:"normal",coherence:.25,diversity:.5,story:"community"},assumptions:[]}}
 function prompt(text){
   const now=new Date();
   return `You are the requirement-decomposition module of StoryPath AI, a heritage route planner for Singapore's Chinatown and Kampong Gelam.
@@ -357,7 +363,7 @@ Turn the visitor request into JSON constraints. Return ONLY one JSON object with
   "include_meal": bool, "visit_all_precincts": bool (true only if the visitor wants to see every listed precinct),
   "themes": [1-4 theme ids from the THEMES list that best capture what the visitor wants to understand], "theme_mode": "soft"|"hard" (hard only if the visitor insists on those themes),
   "narrative_chain": bool (true = consecutive stops must be linked in the knowledge graph; set true only if the visitor asks for a story, a themed walk or a connected narrative; otherwise false)},
- "soft": {"weights": {${DIM.map(d=>`"${d}":0..1`).join(",")}}, "pace":"relaxed"|"normal"|"packed", "coherence":0..1 (default 0.25; 0.5-1 if the visitor wants a story or themed walk), "diversity":0..1},
+ "soft": {"weights": {${DIM.map(d=>`"${d}":0..1`).join(",")}}, "pace":"relaxed"|"normal"|"packed", "coherence":0..1 (default 0.25; 0.5-1 if the visitor wants a story or themed walk), "diversity":0..1, "story":"community"|"contrast" ("contrast" if the visitor wants to experience several cultures, diversity, multiculturalism or how communities lived side by side; "community" if they want to follow one community, origin or tradition in depth; default "community")},
  "assumptions": [short English strings for every value you had to assume]}
 Rules: the whole route is walked; there is no transit. hard = must hold (time, start/end, places named as must-see or must-avoid, mobility, meal). soft = preferences (interest weights, pace). Interests the visitor names get weight 0.8-1, related ones 0.4-0.6, unmentioned 0.1-0.2. Chinatown and Kampong Gelam are about 2.5-3 km apart (35-45 min on foot); include both only if the visitor names both or the budget is at least 4 hours and they ask for a broad overview, and then set visit_all_precincts true and max_walk_km at least 7 (a return to a Chinatown start alone is ~6 km). Otherwise keep only the precinct nearest the start (Bugis and Nicoll Highway MRT are by Kampong Gelam; the others by Chinatown). If the visit lasts 3 hours or more and spans 11:30-13:30 or 18:00-19:30, set include_meal true unless the visitor says otherwise. Elderly or slow walkers -> mobility limited, pace relaxed, max_walk_km <= 2.5. If no start time is given, assume the next round hour after ${hhmm(now.getHours()*60+now.getMinutes())} and say so. Default budget 180.
 Dimensions: ${DIM.map((d,i)=>d+"="+DZH[i]).join(", ")}.
@@ -390,8 +396,9 @@ function local(text){
   const TK=[[/会馆|宗乡|clan/,"PX_CLAN"],[/移民|祖籍|migra|origin/,"TH_ORIGIN"],[/戏|opera/,"ICH_OPERA"],[/小贩|hawker/,"ICH_HAWKER"],[/清真|穆斯林|伊斯兰|mosque|muslim|islam/,"PX_ISLAMIC"],[/广府|粤|cantonese/,"CM_CANTONESE"],[/福建|hokkien/,"CM_HOKKIEN"],[/潮州|teochew/,"CM_TEOCHEW"],[/客家|hakka/,"CM_HAKKA"],[/香水|perfume|attar/,"PX_ATTAR"],[/布|纺织|batik|textile/,"PX_BATIK"],[/王室|苏丹|sultan|royal/,"CM_ROYAL"],[/二战|战争|\bwar\b/,"EV_WWII"],[/巴东|padang/,"PX_NASIPADANG"]];
   for(const [r2,id] of TK)if(r2.test(t)&&TH.has(id)&&h.themes.length<4)h.themes.push(id);
   if(/故事|主题路线|串起来|串联|连贯|story|themed|narrative/.test(t)){h.narrative_chain=true;c.soft.coherence=.6}
+  if(/多元|多种族|不同文化|各族|multicultur|multi-cultur|diverse|diversity|different cultures|many cultures|cultures side by side|melting pot|cultural mix/.test(t)){c.soft.story="contrast";for(const d of ["chinese","malay","indian","muslim"])w[d]=Math.max(w[d],.7);c.soft.coherence=Math.max(c.soft.coherence,.4)}
   c.summary="(keyword parser) "+text.slice(0,80);c.assumptions=["No LLM connected: parsed by keyword matching; unmentioned preferences set to 0.2"];return c;}
-function clean(c){const d=defaults();c=c||{};const h={...d.hard,...(c.hard||{})},s={...d.soft,...(c.soft||{})};
+function clean(c){const d=defaults();c=c||{};const h={...d.hard,...(c.hard||{})},s={...d.soft,...(c.soft||{})};s.story=s.story==="contrast"?"contrast":"community";
   s.weights={...d.soft.weights,...(s.weights||{})};for(const k of DIM)s.weights[k]=Math.max(0,Math.min(1,+s.weights[k]||0));
   if(!STARTS[h.start])h.start="Chinatown MRT";if(!(h.end==="same"||h.end==="anywhere"||STARTS[h.end]))h.end="same";
   h.precincts=(h.precincts||[]).filter(x=>x==="Chinatown"||x==="Kampong Gelam");if(!h.precincts.length)h.precincts=["Chinatown","Kampong Gelam"];
@@ -424,17 +431,18 @@ function solve(c,o={}){
   const pos=p=>p==="S"?S:p==="E"?E:[p.lat,p.lon];
   const leg=(a,b)=>{const ia=a==="S"?WI.get(h.start):a==="E"?WI.get(h.end==="same"?h.start:h.end):WI.get(a.id),ib=b==="S"?WI.get(h.start):b==="E"?WI.get(h.end==="same"?h.start:h.end):WI.get(b.id);
     let km=(ia!=null&&ib!=null)?wdist(ia,ib)/1000:hav(pos(a),pos(b))*1.3;return{t:km/speed*60+(km>0.05?1:0),km,mode:"walk"}};
-  const rel=relv,mu=8*s.diversity;
-  function evalR(r){let t=t0,km=0,f=0,wt=0,coh=0,ss=0,brk=0,prev="S";const sched=[];
-    for(const p of r){const l=leg(prev,p);t+=l.t;f-=.6*l.t;if(prev!=="S"&&prev.precinct!==p.precinct)f-=15;km+=l.km;wt+=l.t;const arr=t;if(t<p.open)t=p.open;if(t+p._d>p.close)return null;sched.push({p,arr,start:t,leg:l});t+=p._d;f+=p._s;ss+=p._s;if(prev!=="S"){const rv=rel(prev,p);if(rv<TAU){brk++;if(chain&&brk>h.chain_breaks)return null}f+=lam*rv;coh+=rv}prev=p}
+  const story=o.story??s.story,rel=story==="contrast"?bridgev:relv,gterms=story==="contrast"&&!o.noGroup,mu=8*s.diversity;
+  function evalR(r){let t=t0,km=0,f=0,wt=0,coh=0,ss=0,brk=0,same=0,prev="S";const sched=[];
+    for(const p of r){const l=leg(prev,p);t+=l.t;f-=.6*l.t;if(prev!=="S"&&prev.precinct!==p.precinct)f-=15;km+=l.km;wt+=l.t;const arr=t;if(t<p.open)t=p.open;if(t+p._d>p.close)return null;sched.push({p,arr,start:t,leg:l});t+=p._d;f+=p._s;ss+=p._s;if(prev!=="S"){const rv=rel(prev,p);if(rv<TAU){brk++;if(chain&&brk>h.chain_breaks)return null}f+=lam*rv;coh+=rv;if(gterms){const ga=groups(prev),gb=groups(p);if(ga.length&&gb.length&&ga.some(x=>gb.includes(x))){f-=SAMEG;same++}}}prev=p}
     let back={t:0,km:0,mode:"walk"};if(E&&r.length){back=leg(prev,"E");t+=back.t;km+=back.km;wt+=back.t}
     if(t-t0>T+.01||km>h.max_walk_km+1e-6||r.length>h.max_stops)return null;
     const cnt={};for(const p of r)cnt[p.sub]=(cnt[p.sub]||0)+1;for(const k in cnt)if(cnt[k]>2)f-=mu*(cnt[k]-2);
     if(h.include_meal&&!r.some(p=>p.v[3]>=.9))f-=1e3;
     for(const id of h.must_include)if(!r.some(p=>p.id===id))f-=1e3;
     if(h.visit_all_precincts)for(const pr of h.precincts)if(!r.some(p=>p.precinct===pr))f-=1e3;
+    const G=new Set(r.flatMap(groups));if(gterms)f+=RHO_C*Math.min(5,G.size);
     const cov=themes.filter(id=>r.some(p=>TH.get(id).set.has(p.id)));f+=tmode==="hard"?-1e3*(themes.length-cov.length)+RHO*cov.length:RHO*cov.length;
-    return{f,t:t-t0,km,wt,coh,ss,brk,cov,sched,back,end:t}}
+    return{f,t:t-t0,km,wt,coh,ss,brk,cov,sched,back,end:t,grp:[...G],same}}
   function insertAll(r,pool){let cur=evalR(r);if(!cur)return r;
     for(;;){let best=null;for(const p of pool){if(r.includes(p))continue;for(let k=0;k<=r.length;k++){const nr=[...r.slice(0,k),p,...r.slice(k)],e=evalR(nr);if(!e)continue;const g=(e.f-cur.f)/Math.max(1,e.t-cur.t);if(e.f>cur.f&&(!best||g>best.g))best={g,nr,e}}}
       if(!best)return r;r=best.nr;cur=best.e}}
@@ -450,10 +458,10 @@ function solve(c,o={}){
     if(e.f>curE.f-2*rnd()){cur=nr;curE=e}if(e.f>bestE.f+1e-9){best=nr;bestE=e}if(it%120===119){cur=best;curE=bestE}}
   const ev=evalR(best);
   if(chain&&(!ev||best.length<Math.min(3,h.max_stops))&&!o.noRelax){const r2=solve(c,{...o,chain:false,noRelax:true});r2.log.splice(r2.log.length-1,0,`Under the narrative chain (consecutive r ≥ 0.10, at most ${h.chain_breaks} break(s)) only a very short route or none was feasible, so the chain was switched off.`);return r2}
-  if(!ev||!best.length){log.push("No feasible route under the current hard constraints: relax the time, walking distance or precinct limits.");return{log,route:null,cand,S,E,h,lam,chain,themes}}
+  if(!ev||!best.length){log.push("No feasible route under the current hard constraints: relax the time, walking distance or precinct limits.");return{log,route:null,cand,S,E,h,lam,chain,themes,story}}
   const viol=[];if(h.include_meal&&!best.some(p=>p.v[3]>=.9))viol.push("no meal stop could be scheduled");if(h.visit_all_precincts)for(const pr of h.precincts)if(!best.some(p=>p.precinct===pr))viol.push("precinct not covered: "+pr);for(const id of h.must_include)if(!best.some(p=>p.id===id))viol.push("must-visit not met: "+byId.get(id).label);if(tmode==="hard")for(const id of themes)if(!ev.cov.includes(id))viol.push("theme not covered: "+TH.get(id).label);
-  log.push(`OP solve: greedy insertion + ${ITER} rounds of iterated local search (λ=${lam.toFixed(0)}, narrative chain ${chain?"on":"off"}, ${themes.length} theme(s)${themes.length?", "+tmode:""}). Best route: ${best.length} stops, objective ${ev.f.toFixed(1)}, Σ score ${ev.ss.toFixed(0)}, Σ coherence ${ev.coh.toFixed(2)}, ${ev.brk} break(s), themes covered ${ev.cov.length}/${themes.length}, time ${Math.round(ev.t)} / ${T} min, walking ${ev.km.toFixed(2)} / ${h.max_walk_km} km.${viol.length?" ⚠ "+viol.join("; "):""}`);
-  return{log,route:ev,cand,S,E,h,rel,w,lam,chain,themes}}
+  log.push(`OP solve: greedy insertion + ${ITER} rounds of iterated local search (story style: ${story==="contrast"?"contrast cultures":"follow one community"}, λ=${lam.toFixed(0)}, narrative chain ${chain?"on":"off"}, ${themes.length} theme(s)${themes.length?", "+tmode:""}). Best route: ${best.length} stops, objective ${ev.f.toFixed(1)}, Σ score ${ev.ss.toFixed(0)}, Σ coherence ${ev.coh.toFixed(2)}, ${ev.brk} break(s)${story==="contrast"?`, cultures ${ev.grp.length} (${ev.grp.join(", ")||"none"}), ${ev.same} same-culture step(s)`:""}, themes covered ${ev.cov.length}/${themes.length}, time ${Math.round(ev.t)} / ${T} min, walking ${ev.km.toFixed(2)} / ${h.max_walk_km} km.${viol.length?" ⚠ "+viol.join("; "):""}`);
+  return{log,route:ev,cand,S,E,h,rel,w,lam,chain,themes,story}}
 
 // ---------- render
 const PCOL=p=>p.precinct==="Chinatown"?"var(--ct)":"var(--kg)";
@@ -525,22 +533,23 @@ function render(res){
   R=res;HL=-1;drawMap(res);$("#log").innerHTML=res.log.map(l=>`<li>${esc(l)}</li>`).join("");
   if(!res.route){$("#it").innerHTML=`<li class="empty">${esc(res.log[res.log.length-1])}</li>`;$("#sum").innerHTML="";llmStatus();return}
   const ev=res.route,h=res.h;
-  $("#sum").innerHTML=`<div><b>${hhmm(toMin(h.start_time))}–${hhmm(ev.end)}</b><span>${Math.round(ev.t)} of ${h.time_budget_min} min · ${ev.sched.length} stops</span></div><div><b>${ev.km.toFixed(1)} km</b><span>${Math.round(ev.wt)} min walking</span></div><div><b>${(ev.sched.reduce((a,x)=>a+x.p._m,0)/ev.sched.length*100).toFixed(0)}%</b><span>preference match</span></div><div><b>${ev.coh.toFixed(2)}</b><span>coherence${res.themes.length?` · themes ${ev.cov.length}/${res.themes.length}`:""}</span></div>`;
+  $("#sum").innerHTML=`<div><b>${hhmm(toMin(h.start_time))}–${hhmm(ev.end)}</b><span>${Math.round(ev.t)} of ${h.time_budget_min} min · ${ev.sched.length} stops</span></div><div><b>${ev.km.toFixed(1)} km</b><span>${Math.round(ev.wt)} min walking</span></div><div><b>${(ev.sched.reduce((a,x)=>a+x.p._m,0)/ev.sched.length*100).toFixed(0)}%</b><span>preference match</span></div><div><b>${ev.coh.toFixed(2)}</b><span>${res.story==="contrast"?`cross-culture links · ${ev.grp.length} cultures`:"coherence"}${res.themes.length?` · themes ${ev.cov.length}/${res.themes.length}`:""}</span></div>`;
   const items=[];
   ev.sched.forEach((x,i)=>{const p=x.p,prev=i?ev.sched[i-1].p:null;
     const top=p.v.map((v,j)=>[DZH[j],v*res.w[j]]).sort((a,b)=>b[1]-a[1]).filter(a=>a[1]>.05).slice(0,2).map(a=>/culture$/.test(a[0])?a[0]:a[0].toLowerCase());
-    const rv=prev?relv(prev,p):0,pth=prev?relPath(prev,p):null,hit=res.themes.filter(id=>TH.get(id).set.has(p.id));
-    const via=prev&&rv>=.1&&pth&&pth.length?` · linked to the last stop via ${esc(D.labels[pth[pth.length-1]]||"")}`:"";
+    const ctr=res.story==="contrast",rv=prev?res.rel(prev,p):0,pth=prev&&!ctr?relPath(prev,p):null,bw=prev&&ctr?bridgeWhy(prev,p):"",hit=res.themes.filter(id=>TH.get(id).set.has(p.id));
+    const via=ctr?(prev&&rv>=.1&&bw?` · after the last stop: ${esc(bw)}`:""):(prev&&rv>=.1&&pth&&pth.length?` · linked to the last stop via ${esc(D.labels[pth[pth.length-1]]||"")}`:"");
+    const gtag=groups(p).length?`<span class="m sm"> · ${esc(groups(p).join(" / "))}</span>`:"";
     const src=(p.src||"").split(";").filter(Boolean).map(sid=>{const s=D.sources[sid];return s?`<a href="${esc(s[1])}" title="${esc(s[0])}">${sid}</a>`:""}).join(" ");
     const wait=x.start-x.arr>1?` · wait ${Math.round(x.start-x.arr)} min`:"";
     items.push(`<li class="walk">${Math.round(x.leg.t)} min walk · ${(x.leg.km*1000).toFixed(0)} m${wait}</li>`);
     items.push(`<li class="stop" data-i="${i}"><span class="num" style="background:${PCOL(p)}">${i+1}</span><div>
       <div class="row"><b>${esc(p.label)}</b><time>${hhmm(x.start)}</time></div>
-      <div class="meta">${esc(p.sub[0].toUpperCase()+p.sub.slice(1))}${p.year?" · "+esc(p.year):""}${p.nm?" · National Monument":""} · ${p._d} min${p.hours==="exterior"?" (outside)":""}</div>
+      <div class="meta">${esc(p.sub[0].toUpperCase()+p.sub.slice(1))}${p.year?" · "+esc(p.year):""}${p.nm?" · National Monument":""} · ${p._d} min${p.hours==="exterior"?" (outside)":""}${gtag}</div>
       <div class="reason">${top.length?"For "+esc(top.join(" and ")):""}${via}</div>
       <details><summary>Details</summary><p>${esc(p.desc)}</p>
       <p>Score ${p._s.toFixed(0)} · match ${p._m.toFixed(2)} (cosine ${p._cos.toFixed(2)}, peak ${p._pk.toFixed(2)}) · significance ${p.sig}</p>
-      ${prev&&rv>=.05?`<p>Link to previous stop (r = ${rv.toFixed(2)}): ${pth?esc(prev.label)+" → "+pth.map(id=>esc(D.labels[id]||id)).join(" → ")+" → here":"embedding similarity only"}</p>`:""}
+      ${prev&&rv>=.05?(ctr?`<p>Cross-culture link to previous stop (${rv.toFixed(2)}): ${esc(bw)}</p>`:`<p>Link to previous stop (r = ${rv.toFixed(2)}): ${pth?esc(prev.label)+" → "+pth.map(id=>esc(D.labels[id]||id)).join(" → ")+" → here":"embedding similarity only"}</p>`):""}
       ${hit.length?`<p>Themes: ${hit.map(id=>esc(TH.get(id).label)).join("; ")}</p>`:""}
       <p>${esc(p.addr)}${p.addr?" · ":""}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} · <a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=19/${p.lat}/${p.lon}" target="_blank" rel="noopener">map</a>${src?" · sources "+src:""}</p></details></div></li>`)});
   if(res.E){items.push(`<li class="walk">${Math.round(ev.back.t)} min walk · ${(ev.back.km*1000).toFixed(0)} m</li>`);items.push(`<li class="stop"><span class="num end">↩</span><div><div class="row"><b>${esc(h.end==="same"?h.start:h.end)}</b><time>${hhmm(ev.end)}</time></div></div></li>`)}
@@ -569,6 +578,7 @@ function renderC(c){
   $("#soft").innerHTML=DIM.map((d,i)=>`<div class="w"><label for="w_${d}">${DZH[i]}</label><input type="range" id="w_${d}" min="0" max="1" step="0.05" value="${s.weights[d]}"><b>${(+s.weights[d]).toFixed(2)}</b></div>`).join("")+
    `<div class="w" style="margin-top:10px"><label for="s_co">Coherence</label><input type="range" id="s_co" min="0" max="1" step="0.05" value="${s.coherence}"><b>${(+s.coherence).toFixed(2)}</b></div>
     <div class="w"><label for="s_di">Variety</label><input type="range" id="s_di" min="0" max="1" step="0.05" value="${s.diversity}"><b>${(+s.diversity).toFixed(2)}</b></div>
+    <div class="w"><label for="s_st">Story style</label><select id="s_st">${opt(s.story,["community","contrast"],["Follow one community","Contrast cultures"])}</select><b></b></div>
     <div class="w"><label for="s_pa">Pace</label><select id="s_pa">${opt(s.pace,["relaxed","normal","packed"],["Relaxed","Normal","Packed"])}</select><b></b></div>`;}
 $("#hard").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b&&C){readC();C.hard.themes=C.hard.themes.filter(x=>x!==b.dataset.rm);renderC(C)}});
 $("#hard").addEventListener("change",e=>{if(e.target.id==="h_tha"&&e.target.value&&C){readC();if(C.hard.themes.length<4)C.hard.themes.push(e.target.value);renderC(C)}});
@@ -577,21 +587,21 @@ function readC(){const h=C.hard,s=C.soft;
   h.time_budget_min=+$("#h_t").value||180;h.start_time=$("#h_s").value||"14:00";h.start=$("#h_st").value;h.end=$("#h_en").value;
   h.precincts=[...($("#h_ct").checked?["Chinatown"]:[]),...($("#h_kg").checked?["Kampong Gelam"]:[])];if(!h.precincts.length)h.precincts=["Chinatown"];
   h.mobility=$("#h_mo").value;h.max_walk_km=+$("#h_km").value||4;h.max_stops=+$("#h_n").value||8;h.include_meal=$("#h_ml").checked;h.visit_all_precincts=$("#h_va").checked;h.theme_mode=$("#h_thm").value;h.narrative_chain=$("#h_ch").checked;h.chain_breaks=Math.max(0,+$("#h_cb").value||0);
-  for(const d of DIM)s.weights[d]=+$("#w_"+d).value;s.coherence=+$("#s_co").value;s.diversity=+$("#s_di").value;s.pace=$("#s_pa").value;return C}
+  for(const d of DIM)s.weights[d]=+$("#w_"+d).value;s.coherence=+$("#s_co").value;s.diversity=+$("#s_di").value;s.pace=$("#s_pa").value;s.story=$("#s_st").value;return C}
 
 const tick=()=>new Promise(r=>setTimeout(r,20));
 async function frontier(c,main){
   $("#pfnote").textContent="Comparing variants…";PF=[];
-  let base=solve(c,{lam:0,chain:false,themes:[],iters:250});base._name="Baseline (score only)";base._base=true;PF.push(base);await tick();
+  let base=solve(c,{lam:0,chain:false,themes:[],noGroup:true,iters:250});base._name="Baseline (score only)";base._base=true;PF.push(base);await tick();
   for(const l of [0,30,60,120,240,480]){const r=solve(c,{lam:l,chain:false,iters:250});r._name="λ = "+l;PF.push(r);$("#prog").textContent=`Comparing variants ${PF.length}/7…`;await tick()}
   const seeds=PF.filter(r=>r.route).map(r=>r.route.sched.map(x=>x.p.id)).concat(main.route?[main.route.sched.map(x=>x.p.id)]:[]);
   const m2=solve(c,{seeds,iters:300});if(m2.route&&(!main.route||m2.route.f>main.route.f+1e-6)){m2.log.push("A restart from the comparison routes found a better plan; it replaced the first one.");main=m2;render(main)}
   main._name="Your plan";main._main=true;PF.push(main);
-  {const b2=solve(c,{lam:0,chain:false,themes:[],seeds:seeds.concat(main.route?[main.route.sched.map(x=>x.p.id)]:[]),iters:300});if(b2.route&&(!base.route||b2.route.f>base.route.f+1e-6)){b2._name=base._name;b2._base=true;PF[0]=b2;base=b2}}
+  {const b2=solve(c,{lam:0,chain:false,themes:[],noGroup:true,seeds:seeds.concat(main.route?[main.route.sched.map(x=>x.p.id)]:[]),iters:300});if(b2.route&&(!base.route||b2.route.f>base.route.f+1e-6)){b2._name=base._name;b2._base=true;PF[0]=b2;base=b2}}
   const ok=PF.filter(r=>r.route);for(const a of ok)a._dom=ok.some(b=>b!==a&&b.route.ss>=a.route.ss&&b.route.coh>=a.route.coh&&(b.route.ss>a.route.ss||b.route.coh>a.route.coh));
   drawPF();const bs=base.route,mr=main.route;
   $("#pfnote").textContent=bs&&mr?`Compared with the score-only baseline, your plan raises coherence from ${bs.coh.toFixed(2)} to ${mr.coh.toFixed(2)}; its total score changes by ${((mr.ss/bs.ss-1)*100).toFixed(0)}% (${bs.ss.toFixed(0)} → ${mr.ss.toFixed(0)}).`:"The baseline or your plan has no feasible route.";
-  const col=(r,t)=>`<div><h3>${t}</h3>${r&&r.route?`<ol>${r.route.sched.map((x,i)=>{const prev=i?r.route.sched[i-1].p:null;return`<li>${esc(x.p.label)}${prev?` <span class="m sm">r ${relv(prev,x.p).toFixed(2)}</span>`:""}</li>`}).join("")}</ol>`:'<p class="m">No feasible route</p>'}</div>`;
+  const col=(r,t)=>`<div><h3>${t}</h3>${r&&r.route?`<ol>${r.route.sched.map((x,i)=>{const prev=i?r.route.sched[i-1].p:null;return`<li>${esc(x.p.label)}${prev?` <span class="m sm">r ${relFor(c)(prev,x.p).toFixed(2)}</span>`:""}</li>`}).join("")}</ol>`:'<p class="m">No feasible route</p>'}</div>`;
   $("#cmp2").innerHTML=col(base,"Baseline (score only)")+col(main,"Your plan");}
 function drawPF(){
   const svg=$("#psvg"),W=svg.clientWidth||500,H=svg.clientHeight||300,ok=PF.filter(r=>r.route);if(!ok.length){svg.innerHTML="";return}
@@ -616,6 +626,7 @@ async function run(e){
   let c,raw;
   if(activeProvider()!=="off"){try{const txt=await llm(prompt(text),{purpose:"parse"});raw=parseJSON(txt);c=clean(raw)}catch(err){raw={error:err&&err.message||String(err)};c=clean(local(text));c.assumptions.unshift("the language model could not be reached ("+(err&&err.message||err)+"), so keywords were used")}}
   else{raw={note:"No language model configured; keyword parser result"};c=clean(local(text));raw.result=c}
+  {const sv=$("#sty").value;if(sv!=="auto"&&sv!==c.soft.story){c.soft.story=sv;if(sv==="contrast"){for(const d of ["chinese","malay","indian","muslim"])c.soft.weights[d]=Math.max(c.soft.weights[d],.6);c.soft.coherence=Math.max(c.soft.coherence,.4);c.assumptions.push("story style set to contrast cultures: culture interests raised to at least 0.6")}else c.assumptions.push("story style set to follow one community")}}
   $("#raw").textContent=JSON.stringify(raw,null,2);renderC(c);
   steps(2);await tick();steps(3);await tick();steps(4);await tick();
   const m=solve(c);render(m);showTab("p-map");
@@ -623,9 +634,10 @@ async function run(e){
 $("#ask").addEventListener("submit",run);
 $("#reopt").addEventListener("click",async()=>{if(!C)return;const m=solve(readC());render(m);showTab("p-map");await tick();await frontier(C,m);steps(5)});
 $("#story").addEventListener("click",async()=>{if(!R||!R.route||activeProvider()==="off")return;const o=$("#storyout");o.textContent="Writing…";
-  const facts=R.route.sched.map((x,i)=>{const p=x.p,prev=i?R.route.sched[i-1].p:null,pth=prev?relPath(prev,p):null;
-    return`${i+1}. ${p.label} (${p.precinct}, ${p.sub}${p.year?", "+p.year:""}) - ${p.desc}${pth?" | knowledge-graph link to previous stop via: "+pth.map(id=>D.labels[id]||id).join(" -> "):""}`}).join("\n");
-  try{const t=await llm(`Write a warm, concise walking-tour narrative (about 200 words) in English for this visitor request: """${$("#req").value}""".\nUse ONLY the facts below; do not add dates, names or claims that are not listed. Link consecutive stops through the shared themes where given. Plain text, no headings.\n\nStops:\n${facts}`,{purpose:"narrate",maxTokens:800,onText:txt=>{o.textContent=txt}});o.textContent=t}
+  const ctr=R.story==="contrast";
+  const facts=R.route.sched.map((x,i)=>{const p=x.p,prev=i?R.route.sched[i-1].p:null,pth=prev&&!ctr?relPath(prev,p):null,bw=prev&&ctr?bridgeWhy(prev,p):"",g=groups(p);
+    return`${i+1}. ${p.label} (${p.precinct}, ${p.sub}${p.year?", "+p.year:""}${g.length?", "+g.join("/"):""}) - ${p.desc}${pth?" | knowledge-graph link to previous stop via: "+pth.map(id=>D.labels[id]||id).join(" -> "):""}${bw?" | relation to previous stop: "+bw:""}`}).join("\n");
+  try{const t=await llm(`Write a warm, concise walking-tour narrative (about 200 words) in English for this visitor request: """${$("#req").value}""".\nUse ONLY the facts below; do not add dates, names or claims that are not listed. ${ctr?"The visitor wants to experience several cultures: show how the communities of consecutive stops lived side by side or met, using the relations given, and do not rank or stereotype any community.":"Link consecutive stops through the shared themes where given."} Plain text, no headings.\n\nStops:\n${facts}`,{purpose:"narrate",maxTokens:800,onText:txt=>{o.textContent=txt}});o.textContent=t}
   catch(err){o.textContent="Couldn't write the narrative: "+(err&&err.message||err)}});
 }
 </script>

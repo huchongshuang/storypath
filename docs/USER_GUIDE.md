@@ -21,8 +21,12 @@ It runs in any modern browser on a computer or phone. Nothing to install, no acc
    - where you start or end (an MRT station such as Chinatown, Telok Ayer, Maxwell, Outram Park, Bugis or Nicoll Highway);
    - what interests you (clan associations, mosques, temples, food, crafts, architecture, Chinese opera, Malay culture…);
    - anything that limits you (walking slowly, not too much walking, a meal on the way, places to skip).
-3. Or click one of the **Try:** examples.
-4. Press **Plan route**. It takes a few seconds.
+3. Choose a **Story style**:
+   - **Follow one community in depth**: consecutive stops share a community, an ancestral origin or a tradition, for example a walk through Cantonese clan halls and opera venues.
+   - **Contrast cultures side by side**: consecutive stops belong to different communities that lived next to each other or met, for example a Hokkien temple, an Indian-Muslim shrine and a Hindu temple on neighbouring streets. The route also tries to cover as many cultures as it can.
+   - **Decide from my request** (default): StoryPath picks the style from your words. Words such as "multicultural", "diversity" or "different cultures" choose the contrast style.
+4. Or click one of the **Try:** examples.
+5. Press **Plan route**. It takes a few seconds.
 
 Example: *"Half a day with my elderly parents, who walk slowly. They like mosques and Malay culture. Start from Bugis MRT, and keep the walking short."*
 
@@ -57,6 +61,7 @@ Tips:
 - To cover both precincts, tick both and **A stop in each precinct**. They are about 3 km apart (roughly 40 minutes on foot).
 - **Themes** (for example "Hawker Culture" or "Cantonese community") ask the route to include at least one site linked to each theme.
 - **Story chain** asks every next stop to be linked to the previous one in the knowledge graph.
+- **Story style** (under Preferences) switches between following one community and contrasting cultures. In the contrast style, each stop's details name its culture and how it relates to the previous stop, for example "Indian Hindu and Indian Muslim side by side on South Bridge Road".
 
 ## 4. Compare tab
 
